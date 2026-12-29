@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소통과 공감장 · 예약 및 반납</title>
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#f2f4f6; --ink:#191f28; --sub:#4e5968; --muted:#8b95a1;
+  --line:#e5e8eb; --green:#03a66d; --green-dark:#028a5a; --green-soft:#e6f7f0;
+  --blue:#2b6cb0; --blue-soft:#e8f2fc; --rose:#d14343; --rose-soft:#fdecec;
+  --amber:#b7791f; --amber-soft:#fef5e7;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  line-height:1.5;padding-bottom:64px;
+}
+.wrap{max-width:760px;margin:0 auto}
+
+/* Hero Banner (later swap background-image with real photo!) */
+.hero{
+  position:relative;height:210px;
+  background:linear-gradient(135deg,#1a3e32 0%,#2b614e 55%,#1f4a3c 100%);
+  background-size:cover;background-position:center;
+  color:#fff;padding:24px 20px 38px;display:flex;flex-direction:column;justify-content:flex-end;
+  overflow:hidden;
+}
+.hero::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to top, rgba(16,35,28,.75) 0%, rgba(16,35,28,.15) 100%);
+  pointer-events:none;
+}
+.hero > *{position:relative;z-index:1}
+.hero-tag{
+  align-self:flex-start;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.2);backdrop-filter:blur(6px);margin-bottom:8px;
+}
+.hero h1{margin:0 0 4px;font-size:28px;letter-spacing:-.5px}
+.hero p{margin:0;font-size:13.5px;color:rgba(255,255,255,.9)}
+
+/* Overlapping Naver-style info card */
+.info-sheet{
+  position:relative;z-index:2;margin-top:-18px;background:var(--surface);
+  border-top-left-radius:20px;border-top-right-radius:20px;
+  border-bottom:1px solid var(--line);padding:16px 18px 0;
+}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{
+  font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;
+  background:var(--surface-2);color:var(--sub);
+}
+.tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:4px;
+}
+.tab{
+  border:0;background:transparent;color:var(--sub);font-family:inherit;font-size:13.5px;font-weight:650;
+  padding:12px 4px;cursor:pointer;position:relative;white-space:nowrap;
+}
+.tab.active{color:var(--green)}
+.tab.active::after{
+  content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px;background:var(--green);
+}
+
+main{padding:14px 14px 0}
+.panel{display:none}
+.panel.active{display:block}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:16px;margin-bottom:12px;
+}
+.card h2{margin:0 0 10px;font-size:16.5px;letter-spacing:-.2px}
+.muted{color:var(--muted);font-size:12.5px}
+
+/* Calendar with multi-day horizontal bars */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head strong{font-size:18px;letter-spacing:-.3px}
+.cal-nav{display:flex;gap:5px}
+.btn-sm{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  border-radius:9px;padding:6px 10px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--sub);margin-bottom:8px}
+.lg-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11.5px;font-weight:650;color:var(--sub);margin-bottom:4px}
+.dow span:first-child{color:var(--rose)}
+.dow span:last-child{color:var(--blue)}
+.weeks{display:flex;flex-direction:column;gap:4px}
+.week{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cell{
+  min-height:58px;border:0;background:transparent;border-radius:10px;padding:4px 2px 2px;
+  display:flex;flex-direction:column;align-items:center;cursor:pointer;font-family:inherit;
+}
+.cell:hover{background:var(--surface-2)}
+.cell.other{opacity:.35}
+.cell.closed{cursor:not-allowed}
+.cell .num{
+  width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;
+  font-size:12.5px;font-weight:650;
+}
+.cell.sun .num{color:var(--rose)}
+.cell.sat .num{color:var(--blue)}
+.cell.today .num{background:var(--green);color:#fff}
+.cell.selected{background:var(--green-soft);outline:1.5px solid var(--green)}
+.cell .bars{width:100%;display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.bar{
+  width:100%;font-size:10px;font-weight:700;padding:2px 3px;border-radius:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.25;
+}
+.bar.unity{background:var(--rose-soft);color:var(--rose)}
+.bar.visit{background:var(--blue-soft);color:var(--blue)}
+.bar.wait{background:var(--amber-soft);color:var(--amber)}
+.bar.closed{background:var(--surface-2);color:var(--muted)}
+.bar.free{background:var(--green-soft);color:var(--green)}
+
+/* Form & Naver-style toggles */
+.sel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sel-badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--green-soft);color:var(--green)}
+.sel-badge.warn{background:var(--amber-soft);color:var(--amber)}
+.sel-badge.busy{background:var(--rose-soft);color:var(--rose)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:650;color:var(--sub);margin-bottom:5px}
+.field input[type=text],.field input[type=tel],.field input[type=date],.field input[type=number],.field textarea{
+  width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-family:inherit;font-size:14.5px;
+}
+.field textarea{min-height:76px;resize:vertical}
+.pill-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill-opt{
+  border:1.5px solid var(--line);background:var(--surface-2);color:var(--sub);
+  border-radius:11px;padding:11px 8px;font-size:14px;font-weight:700;text-align:center;
+  cursor:pointer;font-family:inherit;
+}
+.pill-opt.on-green{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.pill-opt.on-blue{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+
+.chk-list{display:flex;flex-direction:column;gap:8px}
+.chk-row{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 12px;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:13.5px;cursor:pointer;
+}
+.chk-row input{accent-color:var(--green);width:19px;height:19px;margin-top:1px;flex:0 0 19px}
+
+.btn{
+  border:0;background:var(--green);color:#fff;font-family:inherit;font-size:15px;font-weight:700;
+  padding:14px 16px;border-radius:12px;cursor:pointer;width:100%;
+}
+.btn:active{background:var(--green-dark)}
+.btn-outline{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;
+  border:1.5px solid var(--green);background:var(--surface);color:var(--green);
+  font-family:inherit;font-size:14px;font-weight:700;padding:11px 14px;border-radius:11px;cursor:pointer;width:100%;
+}
+.btn-sm-ok{border:1px solid var(--green);background:var(--green-soft);color:var(--green);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.btn-sm-no{border:1px solid var(--rose);background:var(--rose-soft);color:var(--rose);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+
+.photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.photo-grid img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+
+.rules{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.contact-box{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--green-soft);border-radius:12px;padding:13px 14px;margin-top:10px;
+}
+.contact-box strong{font-size:15px;color:var(--green-dark)}
+.contact-btns{display:flex;gap:6px}
+.contact-btns a{
+  text-decoration:none;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:9px;
+  background:var(--green);color:#fff;
+}
+.contact-btns a.sub{background:#fff;color:var(--green);border:1px solid var(--green)}
+.summary{
+  white-space:pre-wrap;font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:12px;padding:12px;margin-top:10px;
+}
+.notice{
+  font-size:12.5px;padding:11px 12px;border-radius:10px;margin-top:10px;
+  background:var(--amber-soft);color:var(--amber);
+}
+.notice.warn{background:var(--rose-soft);color:var(--rose)}
+.list-item{
+  border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:var(--surface-2);
+}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.tag.wait{background:var(--amber-soft);color:var(--amber)}
+.tag.ok{background:var(--green-soft);color:var(--green)}
+.tag.rej{background:var(--rose-soft);color:var(--rose)}
+.tag.done{background:var(--blue-soft);color:var(--blue)}
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+  background:#191f28;color:#fff;padding:10px 18px;border-radius:999px;
+  font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;
+}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- HERO: 추후 사진 찍으시면 .hero에 style="background-image:url('photo.jpg')"만 넣으시면 됩니다 -->
+  <header class="hero">
+    <span class="hero-tag">면회 · 단결활동 전용 공간</span>
+    <h1>소통과 공감장</h1>
+    <p>함께 식사하고 대화하며 쉬어가는 공간 · 매주 월요일 정기휴무</p>
+  </header>
+
+  <section class="info-sheet">
+    <div class="chips">
+      <span class="chip">방 4개</span>
+      <span class="chip">화장실 2개</span>
+      <span class="chip">거실 · 부엌</span>
+      <span class="chip">야외 바베큐장</span>
+      <span class="chip">세탁·건조기</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="reserve">예약 현황</button>
+      <button class="tab" data-tab="return">입·퇴실 반납</button>
+      <button class="tab" data-tab="guide">이용수칙</button>
+      <button class="tab" data-tab="admin">관리자</button>
+    </nav>
+  </section>
+
+  <main>
+    <!-- TAB 1: 예약 현황 · 신청 -->
+    <section class="panel active" id="panel-reserve">
+      <div class="card">
+        <div class="cal-head">
+          <strong id="calMonth">2026. 12</strong>
+          <div class="cal-nav">
+            <button class="btn-sm" id="prevM">&lt;</button>
+            <button class="btn-sm" id="todayM">오늘</button>
+            <button class="btn-sm" id="nextM">&gt;</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="lg-dot" style="background:var(--rose)"></i>단결활동</span>
+          <span><i class="lg-dot" style="background:var(--blue)"></i>면회실</span>
+          <span><i class="lg-dot" style="background:var(--amber)"></i>승인 대기</span>
+          <span><i class="lg-dot" style="background:var(--muted)"></i>정기휴무</span>
+        </div>
+        <div class="dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div class="weeks" id="calWeeks"></div>
+      </div>
+
+      <div class="card">
+        <div class="sel-head">
+          <strong id="selTitle">예약 신청하기</strong>
+          <span class="sel-badge" id="selBadge">예약 가능</span>
+        </div>
+
+        <div class="field">
+          <label>이용 목적</label>
+          <div class="pill-row">
+            <button type="button" class="pill-opt on-green" id="pVisit">✓ 면회</button>
+            <button type="button" class="pill-opt" id="pUnity">단결활동</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>이용 기간</label>
+          <div class="pill-row">
+            <button type="button" class="pill-opt on-blue" id="sDay">✓ 당일 이용</button>
+            <button type="button" class="pill-opt" id="sOver">1박 2일</button>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field"><label for="reqDate">입실 날짜</label><input type="date" id="reqDate"></div>
+          <div class="field"><label for="reqPeople">인원</label><input type="number" id="reqPeople" min="1" max="30" value="4"></div>
+        </div>
+        <div class="field"><label for="reqTime">이용 시간</label><input type="text" id="reqTime" value="11:00~18:00"></div>
+        <div class="row2">
+          <div class="field"><label for="reqName">신청자</label><input type="text" id="reqName" placeholder="예: 홍길동"></div>
+          <div class="field"><label for="reqPhone">연락처</label><input type="tel" id="reqPhone" placeholder="010-0000-0000"></div>
+        </div>
+        <div class="field"><label for="reqNote">전달 사항 (선택)</label><input type="text" id="reqNote" placeholder="예: 야외 바베큐장 사용 예정"></div>
+
+        <label class="chk-row" style="margin-bottom:12px">
+          <input type="checkbox" id="reqAgree">
+          <span>이용수칙 7개(실내 고기굽기 금지, 쓰레기 전량 회수, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
+        </label>
+
+        <button class="btn" id="btnSubmitReq">예약 신청하기</button>
+        <div id="reqDone" style="display:none;margin-top:10px">
+          <div class="summary" id="reqSummary"></div>
+          <div class="row2" style="margin-top:8px">
+            <button class="btn-outline" id="btnCopyReq">신청 문구 복사</button>
+            <a class="btn-outline" id="btnSmsReq" href="sms:01056164208">담당자 문자 보내기</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:4px">입장 · 퇴실 / 예약 문의</h2>
+        <div class="contact-box">
+          <div>
+            <div class="muted">복지부사관 연락처</div>
+            <strong>010-5616-4208</strong>
+          </div>
+          <div class="contact-btns">
+            <a class="sub" href="tel:01056164208">전화</a>
+            <a href="sms:01056164208">문자</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 입장 · 퇴실 반납 체크 -->
+    <section class="panel" id="panel-return">
+      <div class="card">
+        <h2>입장 · 퇴실 반납 체크</h2>
+        <div class="field">
+          <div class="pill-row">
+            <button type="button" class="pill-opt on-green" id="rtOut">✓ 퇴실 반납</button>
+            <button type="button" class="pill-opt" id="rtIn">입실 확인</button>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="retDate">날짜</label><input type="date" id="retDate"></div>
+          <div class="field"><label for="retName">이용자</label><input type="text" id="retName" placeholder="예: 홍길동"></div>
+        </div>
+        <div class="field">
+          <label>구역별 정리 · 반납 체크 (7개)</label>
+          <div class="chk-list" id="retChecks">
+            <label class="chk-row"><input type="checkbox" value="거실 정리 완료"><span><b>거실</b> — 테이블·바닥·침구 정리 완료</span></label>
+            <label class="chk-row"><input type="checkbox" value="부엌·식기 정리 완료"><span><b>부엌</b> — 식기 설거지·인덕션·냉장고 정리</span></label>
+            <label class="chk-row"><input type="checkbox" value="야외 바베큐장 정리·불씨 확인"><span><b>바베큐 구역(야외)</b> — 화로·그릴 정리·불씨 확인</span></label>
+            <label class="chk-row"><input type="checkbox" value="방(4)·침구 정돈 완료"><span><b>방(4)</b> — 침대·침구류 정돈 완료</span></label>
+            <label class="chk-row"><input type="checkbox" value="화장실(2) 정리 완료"><span><b>화장실(2)</b> — 물기·쓰레기 정리 완료</span></label>
+            <label class="chk-row"><input type="checkbox" value="쓰레기 전량 회수 완료"><span><b>쓰레기</b> — 일반·음식·재활용 전량 회수</span></label>
+            <label class="chk-row"><input type="checkbox" value="실내 고기굽기 없음·파손 없음"><span><b>특이사항</b> — 실내 고기굽기 없음 · 파손 없음</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <label for="retPhotos">상태 사진 첨부 (거실·부엌·바베큐·방·화장실)</label>
+          <input type="file" id="retPhotos" accept="image/*" multiple>
+          <div class="photo-grid" id="photoGrid"></div>
+        </div>
+        <div class="field">
+          <label for="retNote">파손 / 비품 부족 / 비고</label>
+          <textarea id="retNote" placeholder="특이사항이 있으면 적어 주세요."></textarea>
+        </div>
+        <button class="btn" id="btnSubmitRet">반납 체크 제출 · 전송 문구 복사</button>
+        <div id="retDone" style="display:none;margin-top:10px">
+          <div class="summary" id="retSummary"></div>
+          <div class="row2" style="margin-top:8px">
+            <button class="btn-outline" id="btnCopyRet">문구 복사</button>
+            <a class="btn-outline" id="btnSmsRet" href="sms:01056164208">사진과 문자 발송</a>
+          </div>
+        </div>
+        <div class="notice warn">※ 청소·쓰레기 처리 미흡 시 지휘관 통보 · 시설 훼손 시 수리비용 배상 책임</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 이용수칙 -->
+    <section class="panel" id="panel-guide">
+      <div class="card">
+        <h2>공간 구성</h2>
+        <div class="chips"><span class="chip">거실</span><span class="chip">부엌</span><span class="chip">바베큐 구역(야외)</span><span class="chip">방(4)</span><span class="chip">화장실(2)</span></div>
+      </div>
+      <div class="card">
+        <h2>비품 현황</h2>
+        <div class="chips"><span class="chip">침구류</span><span class="chip">침대 2(3인)</span><span class="chip">식탁</span><span class="chip">식기류</span><span class="chip">냉장고</span><span class="chip">인덕션</span><span class="chip">바베큐장(야외)</span><span class="chip">세탁기</span><span class="chip">건조기</span></div>
+      </div>
+      <div class="card">
+        <h2>이용수칙 (7개)</h2>
+        <ol class="rules">
+          <li>사용 물품(바베큐 구역, 테이블, 식기류 등) 정리</li>
+          <li>지정된 구역에서만 화로 및 그릴 이용 (<b>실내 고기굽기 금지</b>)</li>
+          <li>발생한 모든(일반·음식·재활용) 쓰레기는 <b>퇴실 시 이용자가 회수</b></li>
+          <li>화재 대비 소화기 위치 확인</li>
+          <li>쓰레기 처리 및 청소 미흡 시 해당 부대(서) 지휘관 통보</li>
+          <li>시설 훼손 시 수리비용 등 배상 책임</li>
+          <li><b>매주 월요일 휴무</b></li>
+        </ol>
+        <div class="contact-box">
+          <div><div class="muted">입장 · 퇴실 사진 발송</div><strong>010-5616-4208</strong></div>
+          <div class="contact-btns"><a href="sms:01056164208">문자</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 관리자 -->
+    <section class="panel" id="panel-admin">
+      <div class="card" id="adminLock">
+        <h2>관리자 전용</h2>
+        <p class="muted" style="margin-top:0">승인·반려·반납 완료 처리는 담당 복지부사관 전용입니다. (초기 PIN: <b>0000</b>)</p>
+        <div class="row2">
+          <input type="text" id="adminPin" inputmode="numeric" placeholder="PIN 입력">
+          <button class="btn" id="btnUnlock" style="padding:10px">열기</button>
+        </div>
+      </div>
+      <div id="adminBody" style="display:none">
+        <div class="card">
+          <div class="cal-head" style="margin-bottom:8px">
+            <h2 style="margin:0">예약 내역</h2>
+            <button class="btn-sm" id="btnCsv">CSV 내보내기</button>
+          </div>
+          <div id="adminReqList"></div>
+        </div>
+        <div class="card">
+          <h2>반납 체크 내역</h2>
+          <div id="adminRetList"></div>
+        </div>
+        <div class="notice">여러 사람 폰에서 실시간으로 같이 보려면 아래 `API_URL`에 Google Sheets Apps Script 주소 한 줄만 연결하면 됩니다 (`Code.gs` 동봉).</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>소통과 공감장 · 외부 예약·반납 안내 · 문의 010-5616-4208</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CONTACT_PHONE = "010-5616-4208";
+const API_URL = ""; // Google Apps Script 배포 URL 넣으면 실시간 공용 DB 연동
+const ADMIN_PIN = "0000";
+
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = fmt(new Date());
+const addDay = (ds, n=1) => { const [y,m,d]=ds.split('-').map(Number); return fmt(new Date(y,m-1,d+n)); };
+const isMon = ds => { const [y,m,d]=ds.split('-').map(Number); return new Date(y,m-1,d).getDay()===1; };
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function toast(m){ const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>e.classList.remove('show'),1900); }
+
+const LS_REQ='sg_b_v2', LS_RET='sg_r_v2';
+function loadBookings(){
+  try{ const r=localStorage.getItem(LS_REQ); if(r) return JSON.parse(r); }catch(e){}
+  return [
+    {id:'d1',date:'2026-12-09',stay:'1박 2일',purpose:'단결활동',time:'14:00~익일 11:00',people:8,name:'예시(단결)',phone:'',note:'',status:'confirmed'},
+    {id:'d2',date:'2026-12-25',stay:'1박 2일',purpose:'면회',time:'14:00~익일 11:00',people:4,name:'예시(면회)',phone:'',note:'',status:'confirmed'},
+  ];
+}
+const saveBookings = a => localStorage.setItem(LS_REQ, JSON.stringify(a));
+function loadReturns(){ try{ return JSON.parse(localStorage.getItem(LS_RET)||'[]'); }catch(e){ return []; } }
+const saveReturns = a => localStorage.setItem(LS_RET, JSON.stringify(a));
+
+async function syncPost(payload){
+  if(!API_URL) return;
+  try{ await fetch(API_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}); }catch(e){}
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click', ()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('panel-'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='admin' && adminOpen) renderAdmin();
+}));
+
+// Option toggles
+let purpose='면회', stay='당일', retType='퇴실 반납';
+const pV=document.getElementById('pVisit'), pU=document.getElementById('pUnity');
+pV.onclick=()=>{ purpose='면회'; pV.className='pill-opt on-green'; pV.textContent='✓ 면회'; pU.className='pill-opt'; pU.textContent='단결활동'; };
+pU.onclick=()=>{ purpose='단결활동'; pU.className='pill-opt on-green'; pU.textContent='✓ 단결활동'; pV.className='pill-opt'; pV.textContent='면회'; };
+
+const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
+sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; };
+sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; };
+
+const rtO=document.getElementById('rtOut'), rtI=document.getElementById('rtIn');
+rtO.onclick=()=>{ retType='퇴실 반납'; rtO.className='pill-opt on-green'; rtO.textContent='✓ 퇴실 반납'; rtI.className='pill-opt'; rtI.textContent='입실 확인'; };
+rtI.onclick=()=>{ retType='입실 확인'; rtI.className='pill-opt on-green'; rtI.textContent='✓ 입실 확인'; rtO.className='pill-opt'; rtO.textContent='퇴실 반납'; };
+
+// Calendar
+let vY=new Date().getFullYear(), vM=new Date().getMonth(), selDate=addDay(today,1);
+function eventsFor(ds){
+  return loadBookings().filter(b=>b.status!=='rejected' && (b.date===ds || (b.stay==='1박 2일' && addDay(b.date,1)===ds)));
+}
+function updateSelHeader(){
+  const [y,m,d]=selDate.split('-').map(Number);
+  const dow=['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()];
+  document.getElementById('selTitle').textContent=`${m}월 ${d}일(${dow}) 신청`;
+  const badge=document.getElementById('selBadge');
+  if(isMon(selDate)){ badge.className='sel-badge busy'; badge.textContent='정기휴무'; return; }
+  const evs=eventsFor(selDate);
+  if(evs.some(e=>e.status==='confirmed')){ badge.className='sel-badge busy'; badge.textContent='예약 확정'; }
+  else if(evs.some(e=>e.status==='pending')){ badge.className='sel-badge warn'; badge.textContent='승인 대기'; }
+  else { badge.className='sel-badge'; badge.textContent='예약 가능'; }
+}
+function renderCal(){
+  document.getElementById('calMonth').textContent=`${vY}. ${pad(vM+1)}`;
+  const box=document.getElementById('calWeeks'); box.innerHTML='';
+  const first=new Date(vY,vM,1);
+  const start=new Date(vY,vM,1-first.getDay());
+  for(let w=0;w<6;w++){
+    const row=document.createElement('div'); row.className='week';
+    for(let i=0;i<7;i++){
+      const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+i);
+      const ds=fmt(d); const mon=d.getDay()===1;
+      const cell=document.createElement('button');
+      cell.className='cell'+(d.getMonth()!==vM?' other':'')+(d.getDay()===0?' sun':'')+(d.getDay()===6?' sat':'')+(ds===today?' today':'')+(ds===selDate?' selected':'')+(mon?' closed':'');
+      const evs=eventsFor(ds);
+      let bars='';
+      if(mon && !evs.length) bars='<div class="bar closed">정기휴무</div>';
+      else evs.slice(0,2).forEach(e=>{
+        const cls=e.status==='pending'?'wait':(e.purpose==='단결활동'?'unity':'visit');
+        const txt=e.status==='pending'?'대기':(e.purpose==='단결활동'?'단결활동':'면회실');
+        bars+=`<div class="bar ${cls}">${txt}</div>`;
+      });
+      if(!mon && !evs.length && ds>=today && d.getMonth()===vM) bars='<div class="bar free">가능</div>';
+      cell.innerHTML=`<span class="num">${d.getDate()}</span><div class="bars">${bars}</div>`;
+      cell.disabled=false;
+      cell.onclick=()=>{ selDate=ds; document.getElementById('reqDate').value=ds; renderCal(); updateSelHeader(); };
+      row.appendChild(cell);
+    }
+    box.appendChild(row);
+  }
+}
+document.getElementById('prevM').onclick=()=>{ vM--; if(vM<0){vM=11;vY--;} renderCal(); };
+document.getElementById('nextM').onclick=()=>{ vM++; if(vM>11){vM=0;vY++;} renderCal(); };
+document.getElementById('todayM').onclick=()=>{ const n=new Date(); vY=n.getFullYear(); vM=n.getMonth(); selDate=today; renderCal(); updateSelHeader(); };
+document.getElementById('reqDate').value=selDate;
+document.getElementById('retDate').value=today;
+document.getElementById('reqDate').onchange=e=>{ selDate=e.target.value; renderCal(); updateSelHeader(); };
+
+// Submit booking
+document.getElementById('btnSubmitReq').onclick=async ()=>{
+  const date=document.getElementById('reqDate').value;
+  const people=Number(document.getElementById('reqPeople').value)||1;
+  const time=document.getElementById('reqTime').value.trim();
+  const name=document.getElementById('reqName').value.trim();
+  const phone=document.getElementById('reqPhone').value.trim();
+  const note=document.getElementById('reqNote').value.trim();
+  if(!date||!name||!phone){ toast('날짜·신청자·연락처를 입력해 주세요'); return; }
+  if(isMon(date)){ toast('매주 월요일은 정기휴무입니다'); return; }
+  if(!document.getElementById('reqAgree').checked){ toast('이용수칙 동의에 체크해 주세요'); return; }
+  const rec={id:'b-'+Date.now(),date,stay,purpose,time,people,name,phone,note,status:'pending'};
+  const arr=loadBookings(); arr.unshift(rec); saveBookings(arr);
+  await syncPost({action:'booking', ...rec});
+  renderCal(); updateSelHeader();
+  const msg=`[소통과 공감장 예약 신청]\n· 날짜: ${date} (${stay})\n· 목적: ${purpose} / 인원: ${people}명\n· 시간: ${time}\n· 신청자: ${name} (${phone})${note?'\n· 비고: '+note:''}`;
+  document.getElementById('reqSummary').textContent=msg;
+  document.getElementById('btnSmsReq').href='sms:01056164208?body='+encodeURIComponent(msg);
+  document.getElementById('reqDone').style.display='block';
+  toast('예약 신청이 접수됐어요');
+};
+document.getElementById('btnCopyReq').onclick=()=>{
+  navigator.clipboard?.writeText(document.getElementById('reqSummary').textContent).then(()=>toast('복사했어요!'));
+};
+
+// Return photo preview & submit
+document.getElementById('retPhotos').onchange=e=>{
+  const g=document.getElementById('photoGrid'); g.innerHTML='';
+  [...e.target.files].slice(0,10).forEach(f=>{ const im=document.createElement('img'); im.src=URL.createObjectURL(f); g.appendChild(im); });
+};
+document.getElementById('btnSubmitRet').onclick=async ()=>{
+  const date=document.getElementById('retDate').value;
+  const name=document.getElementById('retName').value.trim();
+  const checks=[...document.querySelectorAll('#retChecks input:checked')].map(c=>c.value);
+  const photoCnt=document.getElementById('retPhotos').files.length;
+  const note=document.getElementById('retNote').value.trim();
+  if(!date||!name){ toast('날짜와 이용자를 입력해 주세요'); return; }
+  const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note};
+  const arr=loadReturns(); arr.unshift(rec); saveReturns(arr);
+  await syncPost({action:'return', ...rec});
+  const msg=`[소통과 공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/7): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
+  document.getElementById('retSummary').textContent=msg;
+  document.getElementById('btnSmsRet').href='sms:01056164208?body='+encodeURIComponent(msg);
+  document.getElementById('retDone').style.display='block';
+  navigator.clipboard?.writeText(msg).catch(()=>{});
+  toast('반납 체크 완료 · 문구 복사됨');
+};
+document.getElementById('btnCopyRet').onclick=()=>{
+  navigator.clipboard?.writeText(document.getElementById('retSummary').textContent).then(()=>toast('복사했어요!'));
+};
+
+// Admin
+let adminOpen=false;
+document.getElementById('btnUnlock').onclick=()=>{
+  if(document.getElementById('adminPin').value.trim()!==ADMIN_PIN){ toast('PIN이 맞지 않아요'); return; }
+  adminOpen=true; document.getElementById('adminLock').style.display='none'; document.getElementById('adminBody').style.display='block'; renderAdmin();
+};
+function stTag(s){
+  if(s==='confirmed') return '<span class="tag ok">확정</span>';
+  if(s==='rejected') return '<span class="tag rej">반려</span>';
+  if(s==='returned') return '<span class="tag done">반납완료</span>';
+  return '<span class="tag wait">대기</span>';
+}
+function renderAdmin(){
+  const bks=loadBookings();
+  document.getElementById('adminReqList').innerHTML=bks.length?bks.map(b=>`
+    <div class="list-item">
+      <div class="list-head"><strong>${esc(b.date)} · ${esc(b.stay)} · ${esc(b.purpose)}</strong>${stTag(b.status)}</div>
+      <div class="muted">${esc(b.name)} (${esc(b.phone||'-')}) · ${esc(b.people)}명 · ${esc(b.time)}</div>
+      ${b.note?`<div style="font-size:12.5px;margin-top:3px">${esc(b.note)}</div>`:''}
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="btn-sm-ok" onclick="updSt('${esc(b.id)}','confirmed')">승인</button>
+        <button class="btn-sm-no" onclick="updSt('${esc(b.id)}','rejected')">반려</button>
+        <button class="btn-sm" onclick="updSt('${esc(b.id)}','returned')">반납완료</button>
+      </div>
+    </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
+  const rets=loadReturns();
+  document.getElementById('adminRetList').innerHTML=rets.length?rets.map(r=>`
+    <div class="list-item">
+      <div class="list-head"><strong>${esc(r.date)} · ${esc(r.type)}</strong><span class="tag done">사진 ${r.photoCnt}장</span></div>
+      <div class="muted">${esc(r.name)} · 체크 ${r.checks.length}/7</div>
+      <div style="font-size:12.5px;margin-top:3px">${esc(r.checks.join(', '))}${r.note?' / 비고: '+esc(r.note):''}</div>
+    </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
+}
+window.updSt=(id,st)=>{ const a=loadBookings(); const it=a.find(x=>x.id===id); if(!it) return; it.status=st; saveBookings(a); renderAdmin(); renderCal(); updateSelHeader(); toast('상태 변경 완료'); };
+document.getElementById('btnCsv').onclick=()=>{
+  const rows=[['날짜','기간','목적','시간','인원','신청자','연락처','상태','비고']];
+  loadBookings().forEach(b=>rows.push([b.date,b.stay,b.purpose,b.time,b.people,b.name,b.phone,b.status,b.note||'']));
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='소통과공감장_예약내역.csv'; a.click();
+};
+
+renderCal(); updateSelHeader();
+</script>
+</body>
+</html>
