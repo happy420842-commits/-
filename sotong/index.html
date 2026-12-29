@@ -474,8 +474,8 @@ pV.onclick=()=>{ purpose='면회'; pV.className='pill-opt on-green'; pV.textCont
 pU.onclick=()=>{ purpose='단결활동'; pU.className='pill-opt on-green'; pU.textContent='✓ 단결활동'; pV.className='pill-opt'; pV.textContent='면회'; };
 
 const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
-sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; };
-sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; };
+sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; updateSelHeader(); };
+sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; updateSelHeader(); };
 
 const rtO=document.getElementById('rtOut'), rtI=document.getElementById('rtIn');
 rtO.onclick=()=>{ retType='퇴실 반납'; rtO.className='pill-opt on-green'; rtO.textContent='✓ 퇴실 반납'; rtI.className='pill-opt'; rtI.textContent='입실 확인'; };
@@ -491,11 +491,26 @@ function updateSelHeader(){
   const dow=['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()];
   document.getElementById('selTitle').textContent=`${m}월 ${d}일(${dow}) 신청`;
   const badge=document.getElementById('selBadge');
-  if(isMon(selDate)){ badge.className='sel-badge busy'; badge.textContent='정기휴무'; return; }
+  const btn=document.getElementById('btnSubmitReq');
+  const nextBusy = stay==='1박 2일' && eventsFor(addDay(selDate,1)).length>0;
+  if(isMon(selDate)){
+    badge.className='sel-badge busy'; badge.textContent='정기휴무';
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='매주 월요일 정기휴무입니다'; return;
+  }
   const evs=eventsFor(selDate);
-  if(evs.some(e=>e.status==='confirmed')){ badge.className='sel-badge busy'; badge.textContent='예약 확정'; }
-  else if(evs.some(e=>e.status==='pending')){ badge.className='sel-badge warn'; badge.textContent='승인 대기'; }
-  else { badge.className='sel-badge'; badge.textContent='예약 가능'; }
+  if(evs.some(e=>e.status==='confirmed')){
+    badge.className='sel-badge busy'; badge.textContent='예약 확정';
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='이미 예약 확정된 날짜입니다';
+  } else if(evs.some(e=>e.status==='pending')){
+    badge.className='sel-badge warn'; badge.textContent='승인 대기';
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='이미 승인 대기 중인 날짜입니다';
+  } else if(nextBusy){
+    badge.className='sel-badge warn'; badge.textContent='연박 불가';
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='다음 날 예약이 있어 1박 2일 불가';
+  } else {
+    badge.className='sel-badge'; badge.textContent='예약 가능';
+    btn.disabled=false; btn.style.opacity='1'; btn.textContent='예약 신청하기';
+  }
 }
 function renderCal(){
   document.getElementById('calMonth').textContent=`${vY}. ${pad(vM+1)}`;
@@ -544,6 +559,8 @@ document.getElementById('btnSubmitReq').onclick=()=>{
   const note=document.getElementById('reqNote').value.trim();
   if(!date||!name||!position||!phone){ toast('날짜·신청자·직책·연락처를 모두 입력해 주세요'); return; }
   if(isMon(date)){ toast('매주 월요일은 정기휴무입니다'); return; }
+  if(eventsFor(date).length>0){ toast('이미 신청 대기·확정된 날짜입니다'); return; }
+  if(stay==='1박 2일' && eventsFor(addDay(date,1)).length>0){ toast('다음 날 이미 예약이 있어 1박 2일 신청이 안 됩니다'); return; }
   if(!document.getElementById('reqAgree').checked){ toast('이용수칙 동의에 체크해 주세요'); return; }
   const rec={id:'b-'+Date.now(),date,stay,purpose,time,people,name,position,phone,note,status:'pending'};
   const arr=loadBookings(); arr.unshift(rec); saveBookings(arr);
@@ -623,7 +640,21 @@ function renderAdmin(){
       <div style="font-size:12.5px;margin-top:3px">${esc(r.checks.join(', '))}${r.note?' / 비고: '+esc(r.note):''}</div>
     </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
 }
-window.updSt=(id,st)=>{ const a=loadBookings(); const it=a.find(x=>x.id===id); if(!it) return; it.status=st; saveBookings(a); syncPost({action:'status', id, status:st}); renderAdmin(); renderCal(); updateSelHeader(); toast('상태 변경 완료'); };
+window.updSt=(id,st)=>{
+  const a=loadBookings(); const it=a.find(x=>x.id===id); if(!it) return;
+  it.status=st; saveBookings(a); syncPost({action:'status', id, status:st});
+  renderAdmin(); renderCal(); updateSelHeader();
+  if((st==='confirmed' || st==='rejected') && it.phone){
+    const digits=String(it.phone).replace(/[^0-9]/g,'');
+    const txt = st==='confirmed'
+      ? `[태백산 소통·공감장] 예약 확정 안내\n\n${it.name}님, 아래 일정으로 예약이 승인되었습니다.\n· 날짜: ${it.date} (${it.stay})\n· 목적: ${it.purpose} / 인원: ${it.people}명\n· 시간: ${it.time}\n\n※ 입·퇴실 시 정리 상태 사진을 010-5616-4208로 보내 주세요.\n※ 쓰레기 전량 회수 · 실내 고기굽기 금지\n반납 체크: https://happy420842-commits.github.io/-/sotong/`
+      : `[태백산 소통·공감장] 예약 반려 안내\n\n${it.name}님, 신청하신 ${it.date} (${it.stay} · ${it.purpose}) 예약은 부득이하게 반려되었습니다.\n문의: 010-5616-4208`;
+    toast(st==='confirmed'?'승인 완료 · 예약 완료 문자를 엽니다':'반려 완료 · 안내 문자를 엽니다');
+    if(digits) window.location.href='sms:'+digits+'?body='+encodeURIComponent(txt);
+  } else {
+    toast('상태 변경 완료');
+  }
+};
 document.getElementById('btnCsv').onclick=()=>{
   const rows=[['날짜','기간','목적','시간','인원','신청자','직책','연락처','상태','비고']];
   loadBookings().forEach(b=>rows.push([b.date,b.stay,b.purpose,b.time,b.people,b.name,b.position||'',b.phone,b.status,b.note||'']));
