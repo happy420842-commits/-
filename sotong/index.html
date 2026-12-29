@@ -185,13 +185,15 @@ main{padding:14px 14px 0}
 .sel-badge{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--green-soft);color:var(--green)}
 .sel-badge.warn{background:var(--amber-soft);color:var(--amber)}
 .sel-badge.busy{background:var(--rose-soft);color:var(--rose)}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.row2>*{min-width:0}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12.5px;font-weight:650;color:var(--sub);margin-bottom:5px}
 .field input[type=text],.field input[type=tel],.field input[type=date],.field input[type=number],.field textarea{
-  width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
-  background:var(--surface-2);color:var(--ink);font-family:inherit;font-size:14.5px;
+  width:100%;max-width:100%;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-family:inherit;font-size:14.5px;box-sizing:border-box;
 }
+.field input[type=date]{height:43px;-webkit-appearance:none;appearance:none;line-height:1.2}
 .field textarea{min-height:76px;resize:vertical}
 .pill-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pill-opt{
@@ -203,11 +205,12 @@ main{padding:14px 14px 0}
 .pill-opt.on-blue{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
 
 .chk-list{display:flex;flex-direction:column;gap:8px}
-.chk-row{
-  display:flex;align-items:flex-start;gap:10px;padding:11px 12px;
-  border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:13.5px;cursor:pointer;
+.chk-row,.field label.chk-row{
+  display:flex;align-items:flex-start;gap:10px;padding:11px 12px;margin-bottom:0;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:13.5px;
+  font-weight:500;color:var(--ink);line-height:1.45;cursor:pointer;
 }
-.chk-row input{accent-color:var(--green);width:19px;height:19px;margin-top:1px;flex:0 0 19px}
+.chk-row input{accent-color:var(--green);width:19px;height:19px;margin:1px 0 0;flex:0 0 19px}
 
 .btn{
   border:0;background:var(--green);color:#fff;font-family:inherit;font-size:15px;font-weight:700;
@@ -405,16 +408,8 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <div class="field"><label for="retName">이용자</label><input type="text" id="retName" placeholder="예: 홍길동"></div>
         </div>
         <div class="field">
-          <label>구역별 정리 · 반납 체크 (7개)</label>
-          <div class="chk-list" id="retChecks">
-            <label class="chk-row"><input type="checkbox" value="거실 정리 완료"><span><b>거실</b> — 테이블·바닥·침구 정리 완료</span></label>
-            <label class="chk-row"><input type="checkbox" value="부엌·식기 정리 완료"><span><b>부엌</b> — 식기 설거지·인덕션·냉장고 정리</span></label>
-            <label class="chk-row"><input type="checkbox" value="야외 바베큐장 정리·불씨 확인"><span><b>바베큐 구역(야외)</b> — 화로·그릴 정리·불씨 확인</span></label>
-            <label class="chk-row"><input type="checkbox" value="방(4)·사용 침구류 모아두기 완료"><span><b>방(4)</b> — 인원만큼 사용한 침구류 한 곳에 모아두기 완료</span></label>
-            <label class="chk-row"><input type="checkbox" value="화장실(2) 정리 완료"><span><b>화장실(2)</b> — 물기·쓰레기 정리 완료</span></label>
-            <label class="chk-row"><input type="checkbox" value="쓰레기 전량 회수 완료"><span><b>쓰레기</b> — 일반·음식·재활용 전량 회수</span></label>
-            <label class="chk-row"><input type="checkbox" value="실내 고기굽기 없음·파손 없음"><span><b>특이사항</b> — 실내 고기굽기 없음 · 파손 없음</span></label>
-          </div>
+          <label id="retCheckLabel">구역별 정리 · 반납 체크 (7개)</label>
+          <div class="chk-list" id="retChecks"></div>
         </div>
         <div class="field">
           <label for="retPhotos">상태 사진 첨부 (거실·부엌·바베큐·방·화장실)</label>
@@ -569,9 +564,43 @@ const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
 sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; updateSelHeader(); };
 sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; updateSelHeader(); };
 
+const RET_ITEMS = {
+  '퇴실 반납': {
+    label: '구역별 정리 · 반납 체크 (7개)',
+    btn: '반납 체크 제출 · 전송 문구 복사',
+    items: [
+      ['거실 정리 완료', '<b>거실</b> — 테이블·바닥 정리 완료'],
+      ['부엌·식기 정리 완료', '<b>부엌</b> — 식기 설거지·인덕션·냉장고 정리'],
+      ['야외 바베큐장 정리·불씨 확인', '<b>바베큐 구역(야외)</b> — 화로·그릴 정리·불씨 확인'],
+      ['방(4)·사용 침구류 모아두기 완료', '<b>방(4)</b> — 인원만큼 사용한 침구류 한 곳에 모아두기 완료'],
+      ['화장실(2) 정리 완료', '<b>화장실(2)</b> — 물기·쓰레기 정리 완료'],
+      ['쓰레기 전량 회수 완료', '<b>쓰레기</b> — 일반·음식·재활용 전량 회수'],
+      ['실내 고기굽기 없음·파손 없음', '<b>특이사항</b> — 실내 고기굽기 없음 · 파손 없음'],
+    ]
+  },
+  '입실 확인': {
+    label: '입실 전 상태 · 수칙 확인 (4개)',
+    btn: '입실 확인 제출 · 전송 문구 복사',
+    items: [
+      ['입실 전 실내 상태 이상 없음', '<b>실내 상태</b> — 기존 파손·오염 없음 확인'],
+      ['소화기 위치 확인 완료', '<b>화재 안전</b> — 소화기 위치 확인 완료'],
+      ['침구류 필요만큼 사용 숙지', '<b>침구류</b> — 인원에 맞춰 필요한 만큼만 사용 숙지'],
+      ['실내 고기굽기 금지·쓰레기 회수 숙지', '<b>이용수칙</b> — 실내 고기굽기 금지 · 쓰레기 전량 회수 숙지'],
+    ]
+  }
+};
+function renderRetChecks(){
+  const cfg = RET_ITEMS[retType];
+  document.getElementById('retCheckLabel').textContent = cfg.label;
+  document.getElementById('btnSubmitRet').textContent = cfg.btn;
+  document.getElementById('retChecks').innerHTML = cfg.items.map(([v,html])=>
+    `<label class="chk-row"><input type="checkbox" value="${v}"><span>${html}</span></label>`
+  ).join('');
+}
 const rtO=document.getElementById('rtOut'), rtI=document.getElementById('rtIn');
-rtO.onclick=()=>{ retType='퇴실 반납'; rtO.className='pill-opt on-green'; rtO.textContent='✓ 퇴실 반납'; rtI.className='pill-opt'; rtI.textContent='입실 확인'; };
-rtI.onclick=()=>{ retType='입실 확인'; rtI.className='pill-opt on-green'; rtI.textContent='✓ 입실 확인'; rtO.className='pill-opt'; rtO.textContent='퇴실 반납'; };
+rtO.onclick=()=>{ retType='퇴실 반납'; rtO.className='pill-opt on-green'; rtO.textContent='✓ 퇴실 반납'; rtI.className='pill-opt'; rtI.textContent='입실 확인'; renderRetChecks(); };
+rtI.onclick=()=>{ retType='입실 확인'; rtI.className='pill-opt on-green'; rtI.textContent='✓ 입실 확인'; rtO.className='pill-opt'; rtO.textContent='퇴실 반납'; renderRetChecks(); };
+renderRetChecks();
 
 // Calendar
 let vY=new Date().getFullYear(), vM=new Date().getMonth(), selDate=addDay(today,1);
@@ -686,7 +715,8 @@ document.getElementById('btnSubmitRet').onclick=()=>{
   const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note};
   const arr=loadReturns(); arr.unshift(rec); saveReturns(arr);
   syncPost({action:'return', ...rec});
-  const msg=`[태백산 소통·공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/7): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
+  const totalChecks = RET_ITEMS[retType].items.length;
+  const msg=`[태백산 소통·공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/${totalChecks}): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
   const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('retSummary').textContent=msg;
   document.getElementById('btnSmsRet').href=smsUrl;
