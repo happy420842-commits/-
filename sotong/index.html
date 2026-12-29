@@ -499,7 +499,12 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
 <script>
 const CONTACT_PHONE = "010-5616-4208";
 const API_URL = "https://script.google.com/macros/s/AKfycby9rvGIWqprssXYTNZ2RoNgZGcwpQNZyPBlM5rjLsBJSd5Imn7cpyVD1-svaCoUeQkn/exec";
-const ADMIN_PIN = "3611";
+let adminSessionPin = "";
+let doorCode = "";
+const normPhone = p => {
+  const d = String(p||'').replace(/[^0-9]/g,'');
+  return (d.length===10 && d.startsWith('10')) ? '0'+d : d;
+};
 
 const pad = n => String(n).padStart(2,'0');
 const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -522,18 +527,24 @@ async function syncPost(payload){
   if(!API_URL) return;
   try{ await fetch(API_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify(payload)}); }catch(e){}
 }
-async function syncLoad(){
-  if(!API_URL) return;
+async function syncLoad(pinOverride){
+  if(!API_URL) return null;
+  const p = pinOverride !== undefined ? pinOverride : (adminOpen ? adminSessionPin : '');
+  const u = p ? `${API_URL}?pin=${encodeURIComponent(p)}` : API_URL;
   try{
-    const res = await fetch(API_URL);
+    const res = await fetch(u);
     const data = await res.json();
     if(data && data.ok){
       if(Array.isArray(data.bookings)) saveBookings(data.bookings);
-      if(Array.isArray(data.returns)) saveReturns(data.returns.map(r=>({...r, checks:typeof r.checks==='string'?(r.checks?r.checks.split(', '):[]):(r.checks||[])})));
+      if(data.admin){
+        doorCode = String(data.doorCode || '');
+        if(Array.isArray(data.returns)) saveReturns(data.returns.map(r=>({...r, checks:typeof r.checks==='string'?(r.checks?r.checks.split(', '):[]):(r.checks||[])})));
+      }
       renderCal(); updateSelHeader();
-      if(adminOpen) renderAdmin();
+      if(adminOpen && data.admin) renderAdmin();
     }
-  }catch(e){}
+    return data;
+  }catch(e){ return null; }
 }
 
 // Tabs
@@ -688,8 +699,15 @@ document.getElementById('btnCopyRet').onclick=()=>{
 
 // Admin
 let adminOpen=false;
-document.getElementById('btnUnlock').onclick=()=>{
-  if(document.getElementById('adminPin').value.trim()!==ADMIN_PIN){ toast('PIN이 맞지 않아요'); return; }
+document.getElementById('btnUnlock').onclick=async ()=>{
+  const entered=document.getElementById('adminPin').value.trim();
+  if(!entered){ toast('PIN을 입력해 주세요'); return; }
+  const btn=document.getElementById('btnUnlock');
+  btn.disabled=true; btn.textContent='확인 중…';
+  const data=await syncLoad(entered);
+  btn.disabled=false; btn.textContent='열기';
+  if(!data || !data.ok || !data.admin){ toast('PIN이 맞지 않아요'); return; }
+  adminSessionPin=entered;
   adminOpen=true; document.getElementById('adminLock').style.display='none'; document.getElementById('adminBody').style.display='block'; renderAdmin();
 };
 function stTag(s){
@@ -703,13 +721,13 @@ function renderAdmin(){
   document.getElementById('adminReqList').innerHTML=bks.length?bks.map(b=>`
     <div class="list-item">
       <div class="list-head"><strong>${esc(b.date)} · ${esc(b.stay)} · ${esc(b.purpose)}</strong>${stTag(b.status)}</div>
-      <div class="muted">${esc(b.name)}${b.position?' ('+esc(b.position)+')':''} · ${esc(b.phone||'-')} · ${esc(b.people)}명 · ${esc(b.time)}</div>
+      <div class="muted">${esc(b.name)}${b.position?' ('+esc(b.position)+')':''} · ${esc(normPhone(b.phone)||'-')} · ${esc(b.people)}명 · ${esc(b.time)}</div>
       ${b.note?`<div style="font-size:12.5px;margin-top:3px">${esc(b.note)}</div>`:''}
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn-sm-ok" onclick="updSt('${esc(b.id)}','confirmed')">승인</button>
         <button class="btn-sm-no" onclick="updSt('${esc(b.id)}','rejected')">반려</button>
         <button class="btn-sm" onclick="updSt('${esc(b.id)}','returned')">반납완료</button>
-        ${b.phone?`<a class="btn-sm" style="text-decoration:none" href="sms:${String(b.phone).replace(/[^0-9]/g,'')}?body=${encodeURIComponent(b.status==='rejected'?`[태백산 소통·공감장] 예약 반려\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`:`[태백산 소통·공감장] 예약 승인\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}/${b.people}명) 승인됐습니다.\n시간: ${b.time}\n현관 비번: 1224\n입퇴실 사진: 010-5616-4208`)}">문자</a>`:''}
+        ${b.phone?`<a class="btn-sm" style="text-decoration:none" href="sms:${normPhone(b.phone)}?body=${encodeURIComponent(b.status==='rejected'?`[태백산 소통·공감장] 예약 반려\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`:`[태백산 소통·공감장] 예약 승인\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}/${b.people}명) 승인됐습니다.\n시간: ${b.time}\n현관 비번: ${doorCode}\n입퇴실 사진: 010-5616-4208`)}">문자</a>`:''}
       </div>
     </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
   const rets=loadReturns();
@@ -722,12 +740,12 @@ function renderAdmin(){
 }
 window.updSt=(id,st)=>{
   const a=loadBookings(); const it=a.find(x=>x.id===id); if(!it) return;
-  it.status=st; saveBookings(a); syncPost({action:'status', id, status:st});
+  it.status=st; saveBookings(a); syncPost({action:'status', pin:adminSessionPin, id, status:st});
   renderAdmin(); renderCal(); updateSelHeader();
   if((st==='confirmed' || st==='rejected') && it.phone){
-    const digits=String(it.phone).replace(/[^0-9]/g,'');
+    const digits=normPhone(it.phone);
     const txt = st==='confirmed'
-      ? `[태백산 소통·공감장] 예약 승인\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}/${it.people}명) 승인됐습니다.\n시간: ${it.time}\n현관 비번: 1224\n입퇴실 사진: 010-5616-4208`
+      ? `[태백산 소통·공감장] 예약 승인\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}/${it.people}명) 승인됐습니다.\n시간: ${it.time}\n현관 비번: ${doorCode}\n입퇴실 사진: 010-5616-4208`
       : `[태백산 소통·공감장] 예약 반려\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`;
     toast(st==='confirmed'?'승인 완료 · 예약 완료 문자를 엽니다':'반려 완료 · 안내 문자를 엽니다');
     if(digits) window.location.href='sms:'+digits+'?body='+encodeURIComponent(txt);
