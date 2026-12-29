@@ -20,26 +20,90 @@ body{
 }
 .wrap{max-width:760px;margin:0 auto}
 
-/* Hero Banner (later swap background-image with real photo!) */
+/* Hero Banner Carousel */
 .hero{
-  position:relative;height:210px;
-  background:linear-gradient(135deg,#1a3e32 0%,#2b614e 55%,#1f4a3c 100%);
-  background-size:cover;background-position:center;
-  color:#fff;padding:24px 20px 38px;display:flex;flex-direction:column;justify-content:flex-end;
-  overflow:hidden;
+  position:relative;height:270px;background:#1a3e32;
+  color:#fff;overflow:hidden;user-select:none;
 }
+.hero-track{
+  display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;
+  scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.hero-track::-webkit-scrollbar{display:none}
+.hero-slide{
+  position:relative;flex:0 0 100%;height:100%;scroll-snap-align:start;cursor:pointer;
+}
+.hero-slide img{width:100%;height:100%;object-fit:cover;display:block}
 .hero::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(to top, rgba(16,35,28,.75) 0%, rgba(16,35,28,.15) 100%);
-  pointer-events:none;
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to top, rgba(12,26,20,.82) 0%, rgba(12,26,20,.18) 48%, rgba(12,26,20,.08) 100%);
 }
-.hero > *{position:relative;z-index:1}
+.hero-overlay{
+  position:absolute;left:18px;right:18px;bottom:34px;z-index:2;pointer-events:none;
+}
 .hero-tag{
-  align-self:flex-start;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
-  background:rgba(255,255,255,.2);backdrop-filter:blur(6px);margin-bottom:8px;
+  display:inline-block;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.22);backdrop-filter:blur(6px);margin-bottom:7px;
 }
-.hero h1{margin:0 0 4px;font-size:28px;letter-spacing:-.5px}
-.hero p{margin:0;font-size:13.5px;color:rgba(255,255,255,.9)}
+.hero-overlay h1{margin:0 0 3px;font-size:27px;letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.hero-overlay p{margin:0;font-size:13px;color:rgba(255,255,255,.94);text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.hero-count{
+  position:absolute;right:14px;top:14px;z-index:3;
+  font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:rgba(0,0,0,.48);color:#fff;backdrop-filter:blur(4px);
+}
+.hero-cap{
+  position:absolute;left:14px;top:14px;z-index:3;
+  font-size:11.5px;font-weight:650;padding:4px 10px;border-radius:999px;
+  background:rgba(0,0,0,.42);color:#fff;backdrop-filter:blur(4px);
+}
+.hero-arrow{
+  position:absolute;top:50%;transform:translateY(-55%);z-index:3;
+  width:32px;height:32px;border-radius:50%;border:0;
+  background:rgba(0,0,0,.34);color:#fff;font-size:18px;line-height:1;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.hero-arrow.prev{left:10px}
+.hero-arrow.next{right:10px}
+
+/* Promo gallery strip */
+.gallery-strip{
+  display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;
+  scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.gallery-strip::-webkit-scrollbar{display:none}
+.g-item{
+  flex:0 0 112px;scroll-snap-align:start;cursor:pointer;
+}
+.g-item img{
+  width:112px;height:80px;object-fit:cover;border-radius:11px;display:block;
+  border:1px solid var(--line);
+}
+.g-item span{
+  display:block;font-size:11.5px;font-weight:600;color:var(--sub);
+  margin-top:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Lightbox */
+.lightbox{
+  position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);
+  display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;
+}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:76vh;border-radius:12px;object-fit:contain}
+.lb-cap{color:#fff;font-size:14px;font-weight:650;margin-top:12px}
+.lb-sub{color:rgba(255,255,255,.7);font-size:12px;margin-top:2px}
+.lb-close{
+  position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;
+  border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;cursor:pointer;
+}
+.lb-nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:40px;height:40px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer;
+}
+.lb-nav.prev{left:12px}
+.lb-nav.next{right:12px}
 
 /* Overlapping Naver-style info card */
 .info-sheet{
@@ -201,11 +265,18 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
 </head>
 <body>
 <div class="wrap">
-  <!-- HERO: 추후 사진 찍으시면 .hero에 style="background-image:url('photo.jpg')"만 넣으시면 됩니다 -->
+  <!-- HERO GALLERY -->
   <header class="hero">
-    <span class="hero-tag">면회 · 단결활동 전용 공간</span>
-    <h1>태백산 소통·공감장</h1>
-    <p>함께 식사하고 대화하며 쉬어가는 공간 · 매주 월요일 정기휴무</p>
+    <div class="hero-track" id="heroTrack"></div>
+    <span class="hero-cap" id="heroCap">외관 전경</span>
+    <span class="hero-count" id="heroCount">1 / 9</span>
+    <button type="button" class="hero-arrow prev" id="heroPrev" aria-label="이전 사진">&#8249;</button>
+    <button type="button" class="hero-arrow next" id="heroNext" aria-label="다음 사진">&#8250;</button>
+    <div class="hero-overlay">
+      <span class="hero-tag">면회 · 단결활동 전용 공간</span>
+      <h1>태백산 소통·공감장</h1>
+      <p>함께 식사하고 대화하며 쉬어가는 공간 · 매주 월요일 정기휴무</p>
+    </div>
   </header>
 
   <section class="info-sheet">
@@ -227,6 +298,14 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
   <main>
     <!-- TAB 1: 예약 현황 · 신청 -->
     <section class="panel active" id="panel-reserve">
+      <div class="card" style="padding:13px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <strong style="font-size:14.5px">공간 둘러보기</strong>
+          <span class="muted" style="font-size:11.5px">사진을 눌러 크게 보세요</span>
+        </div>
+        <div class="gallery-strip" id="galleryStrip"></div>
+      </div>
+
       <div class="card">
         <div class="cal-head">
           <strong id="calMonth">2026. 12</strong>
@@ -630,7 +709,7 @@ function renderAdmin(){
         <button class="btn-sm-ok" onclick="updSt('${esc(b.id)}','confirmed')">승인</button>
         <button class="btn-sm-no" onclick="updSt('${esc(b.id)}','rejected')">반려</button>
         <button class="btn-sm" onclick="updSt('${esc(b.id)}','returned')">반납완료</button>
-        ${b.phone?`<a class="btn-sm" style="text-decoration:none" href="sms:${String(b.phone).replace(/[^0-9]/g,'')}?body=${encodeURIComponent(b.status==='rejected'?`[태백산 소통·공감장] 예약 반려\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`:`[태백산 소통·공감장] 예약 승인\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}/${b.people}명) 승인됐습니다.\n시간: ${b.time}\n입퇴실 사진: 010-5616-4208`)}">문자</a>`:''}
+        ${b.phone?`<a class="btn-sm" style="text-decoration:none" href="sms:${String(b.phone).replace(/[^0-9]/g,'')}?body=${encodeURIComponent(b.status==='rejected'?`[태백산 소통·공감장] 예약 반려\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`:`[태백산 소통·공감장] 예약 승인\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}/${b.people}명) 승인됐습니다.\n시간: ${b.time}\n현관 비번: 1224\n입퇴실 사진: 010-5616-4208`)}">문자</a>`:''}
       </div>
     </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
   const rets=loadReturns();
@@ -648,7 +727,7 @@ window.updSt=(id,st)=>{
   if((st==='confirmed' || st==='rejected') && it.phone){
     const digits=String(it.phone).replace(/[^0-9]/g,'');
     const txt = st==='confirmed'
-      ? `[태백산 소통·공감장] 예약 승인\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}/${it.people}명) 승인됐습니다.\n시간: ${it.time}\n입퇴실 사진: 010-5616-4208`
+      ? `[태백산 소통·공감장] 예약 승인\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}/${it.people}명) 승인됐습니다.\n시간: ${it.time}\n현관 비번: 1224\n입퇴실 사진: 010-5616-4208`
       : `[태백산 소통·공감장] 예약 반려\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`;
     toast(st==='confirmed'?'승인 완료 · 예약 완료 문자를 엽니다':'반려 완료 · 안내 문자를 엽니다');
     if(digits) window.location.href='sms:'+digits+'?body='+encodeURIComponent(txt);
@@ -664,6 +743,63 @@ document.getElementById('btnCsv').onclick=()=>{
 };
 
 renderCal(); updateSelHeader(); syncLoad();
+
+// Promo Gallery Carousel & Lightbox
+const PHOTOS=[
+  {src:'img/01-exterior.jpg', cap:'외관 전경', sub:'따뜻한 오후 햇살과 스트링라이트 · 통창 정면'},
+  {src:'img/02-bbq.jpg', cap:'야외 바베큐장', sub:'화롯대·드럼통 그릴·벤치가 갖춰진 야외 공간'},
+  {src:'img/03-picnic.jpg', cap:'야외 피크닉 존', sub:'소나무 숲뷰 피크닉 테이블 3조'},
+  {src:'img/04-living.jpg', cap:'거실 · 대형 테이블', sub:'단체 식사·회의용 대형 테이블과 냉장고'},
+  {src:'img/05-rooftop.jpg', cap:'옥상 데크 테라스', sub:'탁 트인 소나무 숲뷰 우드 데크'},
+  {src:'img/06-kitchen.jpg', cap:'주방', sub:'인덕션·전자레인지·식기류 완비 (실내 고기굽기 금지)'},
+  {src:'img/07-bed-double.jpg', cap:'침실 1 (더블)', sub:'에어컨과 채광 좋은 더블 침대방'},
+  {src:'img/08-bed-single.jpg', cap:'침실 2 (싱글)', sub:'깔끔한 싱글 침대 · 수납장'},
+  {src:'img/09-room-floor.jpg', cap:'온돌방', sub:'단체 휴식·취침 가능한 넓은 바닥방'}
+];
+const heroTrack=document.getElementById('heroTrack');
+const galleryStrip=document.getElementById('galleryStrip');
+heroTrack.innerHTML=PHOTOS.map((p,i)=>`<div class="hero-slide" onclick="openLb(${i})"><img src="${p.src}" alt="${esc(p.cap)}" ${i===0?'':'loading="lazy"'}></div>`).join('');
+galleryStrip.innerHTML=PHOTOS.map((p,i)=>`<div class="g-item" onclick="openLb(${i})"><img src="${p.src}" alt="${esc(p.cap)}" loading="lazy"><span>${esc(p.cap)}</span></div>`).join('');
+
+let heroIdx=0, lbIdx=0;
+function setHero(i){
+  heroIdx=(i+PHOTOS.length)%PHOTOS.length;
+  heroTrack.scrollTo({left:heroIdx*heroTrack.clientWidth, behavior:'smooth'});
+  document.getElementById('heroCap').textContent=PHOTOS[heroIdx].cap;
+  document.getElementById('heroCount').textContent=`${heroIdx+1} / ${PHOTOS.length}`;
+}
+heroTrack.addEventListener('scroll',()=>{
+  const w=heroTrack.clientWidth||1;
+  const idx=Math.round(heroTrack.scrollLeft/w);
+  if(idx!==heroIdx && idx>=0 && idx<PHOTOS.length){
+    heroIdx=idx;
+    document.getElementById('heroCap').textContent=PHOTOS[idx].cap;
+    document.getElementById('heroCount').textContent=`${idx+1} / ${PHOTOS.length}`;
+  }
+},{passive:true});
+document.getElementById('heroPrev').onclick=(e)=>{ e.stopPropagation(); setHero(heroIdx-1); };
+document.getElementById('heroNext').onclick=(e)=>{ e.stopPropagation(); setHero(heroIdx+1); };
+let autoTimer=setInterval(()=>{ if(!document.getElementById('lightbox').classList.contains('open') && document.visibilityState==='visible') setHero(heroIdx+1); }, 5000);
+
+window.openLb=(i)=>{
+  lbIdx=(i+PHOTOS.length)%PHOTOS.length;
+  const p=PHOTOS[lbIdx];
+  document.getElementById('lbImg').src=p.src;
+  document.getElementById('lbCap').textContent=`${p.cap} (${lbIdx+1}/${PHOTOS.length})`;
+  document.getElementById('lbSub').textContent=p.sub;
+  document.getElementById('lightbox').classList.add('open');
+};
+window.closeLb=()=>document.getElementById('lightbox').classList.remove('open');
+window.stepLb=(d)=>openLb(lbIdx+d);
+document.getElementById('lightbox').addEventListener('click',(e)=>{ if(e.target.id==='lightbox') closeLb(); });
 </script>
+<div class="lightbox" id="lightbox">
+  <button type="button" class="lb-close" onclick="closeLb()" aria-label="닫기">&times;</button>
+  <button type="button" class="lb-nav prev" onclick="stepLb(-1)" aria-label="이전">&#8249;</button>
+  <img id="lbImg" src="" alt="">
+  <button type="button" class="lb-nav next" onclick="stepLb(1)" aria-label="다음">&#8250;</button>
+  <div class="lb-cap" id="lbCap"></div>
+  <div class="lb-sub" id="lbSub"></div>
+</div>
 </body>
 </html>
