@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>소통과 공감장 · 예약 및 반납</title>
+<title>태백산 소통·공감장 · 예약 및 반납</title>
 <style>
 :root{
   --bg:#f4f6f8; --surface:#ffffff; --surface-2:#f2f4f6; --ink:#191f28; --sub:#4e5968; --muted:#8b95a1;
@@ -204,7 +204,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
   <!-- HERO: 추후 사진 찍으시면 .hero에 style="background-image:url('photo.jpg')"만 넣으시면 됩니다 -->
   <header class="hero">
     <span class="hero-tag">면회 · 단결활동 전용 공간</span>
-    <h1>소통과 공감장</h1>
+    <h1>태백산 소통·공감장</h1>
     <p>함께 식사하고 대화하며 쉬어가는 공간 · 매주 월요일 정기휴무</p>
   </header>
 
@@ -412,7 +412,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
     </section>
   </main>
 
-  <footer>소통과 공감장 · 외부 예약·반납 안내 · 문의 010-5616-4208</footer>
+  <footer>태백산 소통·공감장 · 외부 예약·반납 안내 · 문의 010-5616-4208</footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -551,7 +551,7 @@ document.getElementById('btnSubmitReq').onclick=()=>{
   const arr=loadBookings(); arr.unshift(rec); saveBookings(arr);
   syncPost({action:'booking', ...rec});
   renderCal(); updateSelHeader();
-  const msg=`[소통과 공감장 예약 신청]\n· 날짜: ${date} (${stay})\n· 목적: ${purpose} / 인원: ${people}명\n· 시간: ${time}\n· 신청자: ${name} (${position})\n· 연락처: ${phone}${note?'\n· 비고: '+note:''}`;
+  const msg=`[태백산 소통·공감장 예약 신청]\n· 날짜: ${date} (${stay})\n· 목적: ${purpose} / 인원: ${people}명\n· 시간: ${time}\n· 신청자: ${name} (${position})\n· 연락처: ${phone}${note?'\n· 비고: '+note:''}`;
   const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('reqSummary').textContent=msg;
   document.getElementById('btnSmsReq').href=smsUrl;
@@ -579,7 +579,7 @@ document.getElementById('btnSubmitRet').onclick=()=>{
   const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note};
   const arr=loadReturns(); arr.unshift(rec); saveReturns(arr);
   syncPost({action:'return', ...rec});
-  const msg=`[소통과 공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/7): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
+  const msg=`[태백산 소통·공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/7): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
   const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('retSummary').textContent=msg;
   document.getElementById('btnSmsRet').href=smsUrl;
