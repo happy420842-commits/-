@@ -522,7 +522,7 @@ document.getElementById('retDate').value=today;
 document.getElementById('reqDate').onchange=e=>{ selDate=e.target.value; renderCal(); updateSelHeader(); };
 
 // Submit booking
-document.getElementById('btnSubmitReq').onclick=async ()=>{
+document.getElementById('btnSubmitReq').onclick=()=>{
   const date=document.getElementById('reqDate').value;
   const people=Number(document.getElementById('reqPeople').value)||1;
   const time=document.getElementById('reqTime').value.trim();
@@ -534,13 +534,16 @@ document.getElementById('btnSubmitReq').onclick=async ()=>{
   if(!document.getElementById('reqAgree').checked){ toast('이용수칙 동의에 체크해 주세요'); return; }
   const rec={id:'b-'+Date.now(),date,stay,purpose,time,people,name,phone,note,status:'pending'};
   const arr=loadBookings(); arr.unshift(rec); saveBookings(arr);
-  await syncPost({action:'booking', ...rec});
+  syncPost({action:'booking', ...rec});
   renderCal(); updateSelHeader();
   const msg=`[소통과 공감장 예약 신청]\n· 날짜: ${date} (${stay})\n· 목적: ${purpose} / 인원: ${people}명\n· 시간: ${time}\n· 신청자: ${name} (${phone})${note?'\n· 비고: '+note:''}`;
+  const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('reqSummary').textContent=msg;
-  document.getElementById('btnSmsReq').href='sms:01056164208?body='+encodeURIComponent(msg);
+  document.getElementById('btnSmsReq').href=smsUrl;
   document.getElementById('reqDone').style.display='block';
-  toast('예약 신청이 접수됐어요');
+  navigator.clipboard?.writeText(msg).catch(()=>{});
+  toast('문자 앱으로 바로 연결해요! 전송만 누르시면 됩니다');
+  window.location.href=smsUrl;
 };
 document.getElementById('btnCopyReq').onclick=()=>{
   navigator.clipboard?.writeText(document.getElementById('reqSummary').textContent).then(()=>toast('복사했어요!'));
@@ -551,7 +554,7 @@ document.getElementById('retPhotos').onchange=e=>{
   const g=document.getElementById('photoGrid'); g.innerHTML='';
   [...e.target.files].slice(0,10).forEach(f=>{ const im=document.createElement('img'); im.src=URL.createObjectURL(f); g.appendChild(im); });
 };
-document.getElementById('btnSubmitRet').onclick=async ()=>{
+document.getElementById('btnSubmitRet').onclick=()=>{
   const date=document.getElementById('retDate').value;
   const name=document.getElementById('retName').value.trim();
   const checks=[...document.querySelectorAll('#retChecks input:checked')].map(c=>c.value);
@@ -560,13 +563,15 @@ document.getElementById('btnSubmitRet').onclick=async ()=>{
   if(!date||!name){ toast('날짜와 이용자를 입력해 주세요'); return; }
   const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note};
   const arr=loadReturns(); arr.unshift(rec); saveReturns(arr);
-  await syncPost({action:'return', ...rec});
+  syncPost({action:'return', ...rec});
   const msg=`[소통과 공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/7): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
+  const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('retSummary').textContent=msg;
-  document.getElementById('btnSmsRet').href='sms:01056164208?body='+encodeURIComponent(msg);
+  document.getElementById('btnSmsRet').href=smsUrl;
   document.getElementById('retDone').style.display='block';
   navigator.clipboard?.writeText(msg).catch(()=>{});
-  toast('반납 체크 완료 · 문구 복사됨');
+  toast('문자 앱으로 바로 연결해요! 사진·전송만 누르시면 됩니다');
+  window.location.href=smsUrl;
 };
 document.getElementById('btnCopyRet').onclick=()=>{
   navigator.clipboard?.writeText(document.getElementById('retSummary').textContent).then(()=>toast('복사했어요!'));
