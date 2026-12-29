@@ -626,10 +626,11 @@ function renderAdmin(){
       <div class="list-head"><strong>${esc(b.date)} · ${esc(b.stay)} · ${esc(b.purpose)}</strong>${stTag(b.status)}</div>
       <div class="muted">${esc(b.name)}${b.position?' ('+esc(b.position)+')':''} · ${esc(b.phone||'-')} · ${esc(b.people)}명 · ${esc(b.time)}</div>
       ${b.note?`<div style="font-size:12.5px;margin-top:3px">${esc(b.note)}</div>`:''}
-      <div style="display:flex;gap:6px;margin-top:8px">
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn-sm-ok" onclick="updSt('${esc(b.id)}','confirmed')">승인</button>
         <button class="btn-sm-no" onclick="updSt('${esc(b.id)}','rejected')">반려</button>
         <button class="btn-sm" onclick="updSt('${esc(b.id)}','returned')">반납완료</button>
+        ${b.phone?`<a class="btn-sm" style="text-decoration:none" href="sms:${String(b.phone).replace(/[^0-9]/g,'')}?body=${encodeURIComponent(b.status==='rejected'?`[태백산 소통·공감장] 예약 반려\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`:`[태백산 소통·공감장] 예약 승인\n${b.name}님 ${b.date} (${b.stay}/${b.purpose}/${b.people}명) 승인됐습니다.\n시간: ${b.time}\n입퇴실 사진: 010-5616-4208`)}">문자</a>`:''}
       </div>
     </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
   const rets=loadReturns();
@@ -647,8 +648,8 @@ window.updSt=(id,st)=>{
   if((st==='confirmed' || st==='rejected') && it.phone){
     const digits=String(it.phone).replace(/[^0-9]/g,'');
     const txt = st==='confirmed'
-      ? `[태백산 소통·공감장] 예약 확정 안내\n\n${it.name}님, 아래 일정으로 예약이 승인되었습니다.\n· 날짜: ${it.date} (${it.stay})\n· 목적: ${it.purpose} / 인원: ${it.people}명\n· 시간: ${it.time}\n\n※ 입·퇴실 시 정리 상태 사진을 010-5616-4208로 보내 주세요.\n※ 쓰레기 전량 회수 · 실내 고기굽기 금지\n반납 체크: https://happy420842-commits.github.io/-/sotong/`
-      : `[태백산 소통·공감장] 예약 반려 안내\n\n${it.name}님, 신청하신 ${it.date} (${it.stay} · ${it.purpose}) 예약은 부득이하게 반려되었습니다.\n문의: 010-5616-4208`;
+      ? `[태백산 소통·공감장] 예약 승인\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}/${it.people}명) 승인됐습니다.\n시간: ${it.time}\n입퇴실 사진: 010-5616-4208`
+      : `[태백산 소통·공감장] 예약 반려\n${it.name}님 ${it.date} (${it.stay}/${it.purpose}) 예약이 반려되었습니다.\n문의: 010-5616-4208`;
     toast(st==='confirmed'?'승인 완료 · 예약 완료 문자를 엽니다':'반려 완료 · 안내 문자를 엽니다');
     if(digits) window.location.href='sms:'+digits+'?body='+encodeURIComponent(txt);
   } else {
