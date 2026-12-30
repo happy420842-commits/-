@@ -237,6 +237,25 @@ main{padding:14px 14px 0}
 
 .photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .photo-grid img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.photo-slots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.p-slot{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:92px;padding:10px 8px;border:1.5px dashed #b9d9ca;border-radius:12px;
+  background:var(--green-soft);color:var(--green-dark);cursor:pointer;text-align:center;
+  overflow:hidden;gap:3px;font-size:13px;font-weight:700
+}
+.p-slot.done{border-style:solid;border-color:var(--green);background:#fff;padding:0}
+.p-slot img{width:100%;height:92px;object-fit:cover;display:block}
+.p-slot .p-badge{
+  position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.64);color:#fff;
+  font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px
+}
+.p-slot .p-ok{
+  position:absolute;right:6px;top:6px;background:var(--green);color:#fff;
+  font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:999px
+}
+.p-slot input{display:none}
+.upload-msg{margin-top:8px;font-size:12.5px;color:var(--green-dark);font-weight:600;text-align:center;display:none}
 
 .rules{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:7px;font-size:14px}
 .contact-box{
@@ -376,7 +395,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
 
         <label class="chk-row" style="margin-bottom:12px">
           <input type="checkbox" id="reqAgree">
-          <span>이용수칙 8개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
+          <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 5곳 사진 업로드, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
         </label>
 
         <button class="btn" id="btnSubmitReq">예약 신청하기</button>
@@ -423,8 +442,13 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <label id="retCheckLabel">구역별 정리 · 반납 체크 (7개)</label>
           <div class="chk-list" id="retChecks"></div>
         </div>
-        <div class="field">
-          <label for="retPhotos">상태 사진 첨부 (거실·부엌·바베큐·방·화장실)</label>
+        <div class="field" id="retSlotBox">
+          <label>사용 후 사진 업로드 (필수 5곳 · 비공개 저장)</label>
+          <div class="photo-slots" id="photoSlots"></div>
+          <div class="muted" style="font-size:11.5px;margin-top:6px">사진은 관리자 전용 비공개 구글 드라이브에 날짜·이름별로 자동 저장됩니다.</div>
+        </div>
+        <div class="field" id="retGenBox" style="display:none">
+          <label for="retPhotos">입실 상태 사진 (선택)</label>
           <input type="file" id="retPhotos" accept="image/*" multiple>
           <div class="photo-grid" id="photoGrid"></div>
         </div>
@@ -432,12 +456,13 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <label for="retNote">파손 / 비품 부족 / 비고</label>
           <textarea id="retNote" placeholder="특이사항이 있으면 적어 주세요."></textarea>
         </div>
-        <button class="btn" id="btnSubmitRet">반납 체크 제출 · 전송 문구 복사</button>
+        <button class="btn" id="btnSubmitRet">반납 체크 · 사진 업로드 제출</button>
+        <div class="upload-msg" id="uploadMsg"></div>
         <div id="retDone" style="display:none;margin-top:10px">
           <div class="summary" id="retSummary"></div>
           <div class="row2" style="margin-top:8px">
             <button class="btn-outline" id="btnCopyRet">문구 복사</button>
-            <a class="btn-outline" id="btnSmsRet" href="sms:01056164208">사진과 문자 발송</a>
+            <a class="btn-outline" id="btnSmsRet" href="sms:01056164208">문자 알림 보내기</a>
           </div>
         </div>
         <div class="notice warn">※ 청소·쓰레기 처리 미흡 시 지휘관 통보 · 시설 훼손 시 수리비용 배상 책임</div>
@@ -458,7 +483,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
         <div class="chips"><span class="chip">침구류</span><span class="chip">침대 2(3인)</span><span class="chip">식탁</span><span class="chip">식기류</span><span class="chip">냉장고</span><span class="chip">인덕션</span><span class="chip">바베큐장(야외)</span><span class="chip">세탁기</span><span class="chip">건조기</span></div>
       </div>
       <div class="card">
-        <h2>이용수칙 (8개)</h2>
+        <h2>이용수칙 (9개)</h2>
         <ol class="rules">
           <li>사용 물품(바베큐 구역, 테이블, 식기류 등) 정리</li>
           <li>지정된 구역에서만 화로 및 그릴 이용 (<b>실내 고기굽기 금지</b>)</li>
@@ -467,10 +492,11 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <li>쓰레기 처리 및 청소 미흡 시 해당 부대(서) 지휘관 통보</li>
           <li>시설 훼손 시 수리비용 등 배상 책임</li>
           <li>인원에 맞춰 필요한 만큼만 침구류를 사용하고, <b>퇴실 시 사용한 침구류는 한 곳에 모아두기</b></li>
+          <li><b>퇴실 후 5곳 사진 업로드</b> (싱크대 · 화장실 · 거실 · 방 · 세탁실)</li>
           <li><b>매주 월요일 휴무</b></li>
         </ol>
         <div class="contact-box">
-          <div><div class="muted">입장 · 퇴실 사진 발송</div><strong>010-5616-4208</strong></div>
+          <div><div class="muted">이용 문의 · 긴급 연락</div><strong>010-5616-4208</strong></div>
           <div class="contact-btns"><a href="sms:01056164208">문자</a></div>
         </div>
       </div>
@@ -579,10 +605,59 @@ const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
 sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; updateSelHeader(); };
 sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; updateSelHeader(); };
 
+const PHOTO_AREAS = ['싱크대','화장실','거실','방','세탁실'];
+const slotFiles = {};
+function renderPhotoSlots(){
+  const box=document.getElementById('photoSlots');
+  if(!box) return;
+  box.innerHTML=PHOTO_AREAS.map(area=>{
+    const f=slotFiles[area];
+    if(f){
+      return `<label class="p-slot done"><img src="${f.preview}" alt="${area}"><span class="p-badge">${area}</span><span class="p-ok">✓ 완료</span><input type="file" accept="image/*" data-area="${area}"></label>`;
+    }
+    return `<label class="p-slot"><span style="font-size:20px">📷</span><span>${area}</span><span style="font-size:11px;font-weight:500;opacity:.75">눌러서 촬영/선택</span><input type="file" accept="image/*" data-area="${area}"></label>`;
+  }).join('');
+  box.querySelectorAll('input[type="file"]').forEach(inp=>{
+    inp.onchange=async e=>{
+      const area=inp.dataset.area;
+      const file=e.target.files && e.target.files[0];
+      if(!file) return;
+      try{
+        const dataUrl=await compressImage(file,1280,0.78);
+        slotFiles[area]={file,dataUrl,preview:dataUrl};
+        renderPhotoSlots();
+      }catch(err){
+        toast(area+' 사진 처리에 실패했어요');
+      }
+    };
+  });
+}
+function compressImage(file,maxSide,quality){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width, h=img.height;
+        if(Math.max(w,h)>maxSide){
+          if(w>=h){ h=Math.round(h*maxSide/w); w=maxSide; }
+          else { w=Math.round(w*maxSide/h); h=maxSide; }
+        }
+        const c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(c.toDataURL('image/jpeg',quality));
+      };
+      img.onerror=reject;
+      img.src=ev.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
 const RET_ITEMS = {
   '퇴실 반납': {
     label: '구역별 정리 · 반납 체크 (7개)',
-    btn: '반납 체크 제출 · 전송 문구 복사',
+    btn: '반납 체크 · 사진 업로드 제출',
     items: [
       ['거실 정리 완료', '<b>거실</b> — 테이블·바닥 정리 완료'],
       ['부엌·싱크대 음식물 정리 완료', '<b>부엌</b> — 설거지 · 인덕션 · 냉장고 정리 · <b>싱크대 배수구 음식물 비우기</b>'],
@@ -611,11 +686,18 @@ function renderRetChecks(){
   document.getElementById('retChecks').innerHTML = cfg.items.map(([v,html])=>
     `<label class="chk-row"><input type="checkbox" value="${v}"><span>${html}</span></label>`
   ).join('');
+  const slotBox=document.getElementById('retSlotBox');
+  const genBox=document.getElementById('retGenBox');
+  if(slotBox && genBox){
+    slotBox.style.display = retType==='퇴실 반납' ? 'block' : 'none';
+    genBox.style.display  = retType==='퇴실 반납' ? 'none' : 'block';
+  }
 }
 const rtO=document.getElementById('rtOut'), rtI=document.getElementById('rtIn');
 rtO.onclick=()=>{ retType='퇴실 반납'; rtO.className='pill-opt on-green'; rtO.textContent='✓ 퇴실 반납'; rtI.className='pill-opt'; rtI.textContent='입실 확인'; renderRetChecks(); };
 rtI.onclick=()=>{ retType='입실 확인'; rtI.className='pill-opt on-green'; rtI.textContent='✓ 입실 확인'; rtO.className='pill-opt'; rtO.textContent='퇴실 반납'; renderRetChecks(); };
 renderRetChecks();
+renderPhotoSlots();
 document.getElementById('btnHardRefresh').onclick=()=>{
   window.location.replace(window.location.pathname + '?v=' + Date.now());
 };
@@ -738,25 +820,75 @@ document.getElementById('retPhotos').onchange=e=>{
   const g=document.getElementById('photoGrid'); g.innerHTML='';
   [...e.target.files].slice(0,10).forEach(f=>{ const im=document.createElement('img'); im.src=URL.createObjectURL(f); g.appendChild(im); });
 };
-document.getElementById('btnSubmitRet').onclick=()=>{
+document.getElementById('btnSubmitRet').onclick=async ()=>{
   const date=document.getElementById('retDate').value;
   const name=document.getElementById('retName').value.trim();
   const checks=[...document.querySelectorAll('#retChecks input:checked')].map(c=>c.value);
-  const photoCnt=document.getElementById('retPhotos').files.length;
   const note=document.getElementById('retNote').value.trim();
   if(!date||!name){ toast('날짜와 이용자를 입력해 주세요'); return; }
-  const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note};
+  const btn=document.getElementById('btnSubmitRet');
+  const uMsg=document.getElementById('uploadMsg');
+  let photoCnt=0, photoFolder='';
+  if(retType==='퇴실 반납'){
+    const missing=PHOTO_AREAS.filter(a=>!slotFiles[a]);
+    if(missing.length){ toast('사진 누락: '+missing.join(', ')); return; }
+    btn.disabled=true; btn.style.opacity='.6';
+    uMsg.style.display='block';
+    for(let i=0;i<PHOTO_AREAS.length;i++){
+      const area=PHOTO_AREAS[i];
+      uMsg.textContent=`사진 업로드 중… (${i+1}/${PHOTO_AREAS.length} ${area})`;
+      try{
+        const resp=await fetch(API_URL,{
+          method:'POST',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body:JSON.stringify({action:'uploadPhoto',date,name,area,dataUrl:slotFiles[area].dataUrl})
+        });
+        const j=await resp.json();
+        if(!j || !j.ok){ throw new Error((j && j.error) || 'upload_failed'); }
+        photoCnt++;
+        if(j.folderUrl) photoFolder=j.folderUrl;
+      }catch(err){
+        btn.disabled=false; btn.style.opacity='1';
+        uMsg.style.display='none';
+        toast(area+' 사진 업로드 실패: 잠시 후 다시 시도해 주세요');
+        return;
+      }
+    }
+    uMsg.textContent='반납 기록 저장 중…';
+  } else {
+    const genFiles=[...document.getElementById('retPhotos').files];
+    photoCnt=genFiles.length;
+    if(photoCnt){
+      btn.disabled=true; btn.style.opacity='.6';
+      uMsg.style.display='block';
+      for(let i=0;i<genFiles.length;i++){
+        uMsg.textContent=`사진 업로드 중… (${i+1}/${genFiles.length})`;
+        try{
+          const dataUrl=await compressImage(genFiles[i],1280,0.78);
+          const resp=await fetch(API_URL,{
+            method:'POST',
+            headers:{'Content-Type':'text/plain;charset=utf-8'},
+            body:JSON.stringify({action:'uploadPhoto',date,name,area:'입실'+(i+1),dataUrl})
+          });
+          const j=await resp.json();
+          if(j && j.ok && j.folderUrl) photoFolder=j.folderUrl;
+        }catch(err){}
+      }
+    }
+  }
+  const rec={id:'r-'+Date.now(),type:retType,date,name,checks,photoCnt,note,photoFolder};
   const arr=loadReturns(); arr.unshift(rec); saveReturns(arr);
-  syncPost({action:'return', ...rec});
+  await syncPost({action:'return', ...rec});
+  btn.disabled=false; btn.style.opacity='1';
+  uMsg.style.display='none';
   const totalChecks = RET_ITEMS[retType].items.length;
-  const msg=`[태백산 소통·공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/${totalChecks}): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
+  const msg=`[태백산 소통·공감장 ${retType}]\n· 날짜: ${date}\n· 이용자: ${name}\n· 체크(${checks.length}/${totalChecks}): ${checks.join(', ')||'없음'}\n· 사진: ${photoCnt}장 업로드 완료${photoFolder?' (구글 드라이브 저장)':''}${note?'\n· 비고: '+note:'\n· 특이사항: 없음'}`;
   const smsUrl='sms:01056164208?body='+encodeURIComponent(msg);
   document.getElementById('retSummary').textContent=msg;
   document.getElementById('btnSmsRet').href=smsUrl;
   document.getElementById('retDone').style.display='block';
   navigator.clipboard?.writeText(msg).catch(()=>{});
-  toast('문자 앱으로 바로 연결해요! 사진·전송만 누르시면 됩니다');
-  window.location.href=smsUrl;
+  toast('제출 완료! 사진이 정상 업로드됐어요');
 };
 document.getElementById('btnCopyRet').onclick=()=>{
   navigator.clipboard?.writeText(document.getElementById('retSummary').textContent).then(()=>toast('복사했어요!'));
@@ -799,8 +931,9 @@ function renderAdmin(){
   document.getElementById('adminRetList').innerHTML=rets.length?rets.map(r=>`
     <div class="list-item">
       <div class="list-head"><strong>${esc(r.date)} · ${esc(r.type)}</strong><span class="tag done">사진 ${r.photoCnt}장</span></div>
-      <div class="muted">${esc(r.name)} · 체크 ${r.checks.length}/7</div>
-      <div style="font-size:12.5px;margin-top:3px">${esc(r.checks.join(', '))}${r.note?' / 비고: '+esc(r.note):''}</div>
+      <div class="muted">${esc(r.name)} · 체크 ${(r.checks||[]).length}/${r.type==='입실 확인'?4:7}</div>
+      <div style="font-size:12.5px;margin-top:3px">${esc((r.checks||[]).join(', '))}${r.note?' / 비고: '+esc(r.note):''}</div>
+      ${r.photoFolder?`<div style="margin-top:7px"><a class="btn-sm" style="text-decoration:none;display:inline-block" href="${esc(r.photoFolder)}" target="_blank" rel="noopener">드라이브 사진 보기</a></div>`:''}
     </div>`).join(''):'<p class="muted">내역이 없습니다.</p>';
 }
 window.updSt=(id,st)=>{
