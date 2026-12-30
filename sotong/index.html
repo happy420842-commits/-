@@ -395,7 +395,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
 
         <label class="chk-row" style="margin-bottom:12px">
           <input type="checkbox" id="reqAgree">
-          <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 5곳 사진 업로드, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
+          <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 8곳 사진 업로드, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
         </label>
 
         <button class="btn" id="btnSubmitReq">예약 신청하기</button>
@@ -443,7 +443,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <div class="chk-list" id="retChecks"></div>
         </div>
         <div class="field" id="retSlotBox">
-          <label>사용 후 사진 업로드 (필수 5곳 · 비공개 저장)</label>
+          <label>사용 후 사진 업로드 (필수 8곳 · 비공개 저장)</label>
           <div class="photo-slots" id="photoSlots"></div>
           <div class="muted" style="font-size:11.5px;margin-top:6px">사진은 관리자 전용 비공개 구글 드라이브에 날짜·이름별로 자동 저장됩니다.</div>
         </div>
@@ -492,7 +492,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <li>쓰레기 처리 및 청소 미흡 시 해당 부대(서) 지휘관 통보</li>
           <li>시설 훼손 시 수리비용 등 배상 책임</li>
           <li>인원에 맞춰 필요한 만큼만 침구류를 사용하고, <b>퇴실 시 사용한 침구류는 한 곳에 모아두기</b></li>
-          <li><b>퇴실 후 5곳 사진 업로드</b> (싱크대 · 화장실 · 거실 · 방 · 세탁실)</li>
+          <li><b>퇴실 후 8곳 사진 업로드</b> (싱크대 · 화장실 · 거실 · 방 1~4 · 세탁실)</li>
           <li><b>매주 월요일 휴무</b></li>
         </ol>
         <div class="contact-box">
@@ -605,7 +605,7 @@ const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
 sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; updateSelHeader(); };
 sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; updateSelHeader(); };
 
-const PHOTO_AREAS = ['싱크대','화장실','거실','방','세탁실'];
+const PHOTO_AREAS = ['싱크대','화장실','거실','방 1','방 2','방 3','방 4','세탁실'];
 const slotFiles = {};
 function renderPhotoSlots(){
   const box=document.getElementById('photoSlots');
