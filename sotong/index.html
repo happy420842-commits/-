@@ -254,6 +254,12 @@ main{padding:14px 14px 0}
   position:absolute;right:6px;top:6px;background:var(--green);color:#fff;
   font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:999px
 }
+.p-slot.wide{grid-column:1 / -1;min-height:112px;padding:12px}
+.p-slot.wide.done{padding:10px}
+.p-slot-multi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;margin-top:6px}
+.p-slot-multi img{width:100%;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.p-slot-multi .p-empty{height:68px;border-radius:8px;border:1.5px dashed #b9d9ca;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--green-dark);opacity:.7;background:#f4fbf8}
+.p-slot-reset{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:0;cursor:pointer}
 .p-slot input{display:none}
 .upload-msg{margin-top:8px;font-size:12.5px;color:var(--green-dark);font-weight:600;text-align:center;display:none}
 
@@ -395,7 +401,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
 
         <label class="chk-row" style="margin-bottom:12px">
           <input type="checkbox" id="reqAgree">
-          <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 8곳 사진 업로드, 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
+          <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 5곳 사진 업로드(총 8장), 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
         </label>
 
         <button class="btn" id="btnSubmitReq">예약 신청하기</button>
@@ -443,7 +449,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <div class="chk-list" id="retChecks"></div>
         </div>
         <div class="field" id="retSlotBox">
-          <label>사용 후 사진 업로드 (필수 8곳 · 비공개 저장)</label>
+          <label>사용 후 사진 업로드 (5곳 · 총 8장 · 비공개 저장)</label>
           <div class="photo-slots" id="photoSlots"></div>
           <div class="muted" style="font-size:11.5px;margin-top:6px">사진은 관리자 전용 비공개 구글 드라이브에 날짜·이름별로 자동 저장됩니다.</div>
         </div>
@@ -492,7 +498,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
           <li>쓰레기 처리 및 청소 미흡 시 해당 부대(서) 지휘관 통보</li>
           <li>시설 훼손 시 수리비용 등 배상 책임</li>
           <li>인원에 맞춰 필요한 만큼만 침구류를 사용하고, <b>퇴실 시 사용한 침구류는 한 곳에 모아두기</b></li>
-          <li><b>퇴실 후 8곳 사진 업로드</b> (싱크대 · 화장실 · 거실 · 방 1~4 · 세탁실)</li>
+          <li><b>퇴실 후 5곳 사진 업로드</b> (싱크대 · 화장실 · 거실 · 세탁실 각 1장, <b>방 4장</b> · 총 8장)</li>
           <li><b>매주 월요일 휴무</b></li>
         </ol>
         <div class="contact-box">
@@ -605,29 +611,70 @@ const sD=document.getElementById('sDay'), sO=document.getElementById('sOver');
 sD.onclick=()=>{ stay='당일'; sD.className='pill-opt on-blue'; sD.textContent='✓ 당일 이용'; sO.className='pill-opt'; sO.textContent='1박 2일'; document.getElementById('reqTime').value='11:00~18:00'; updateSelHeader(); };
 sO.onclick=()=>{ stay='1박 2일'; sO.className='pill-opt on-blue'; sO.textContent='✓ 1박 2일'; sD.className='pill-opt'; sD.textContent='당일 이용'; document.getElementById('reqTime').value='14:00 입실 ~ 익일 11:00 퇴실'; updateSelHeader(); };
 
-const PHOTO_AREAS = ['싱크대','화장실','거실','방 1','방 2','방 3','방 4','세탁실'];
+const PHOTO_SLOTS = [
+  { key:'싱크대', label:'싱크대', need:1 },
+  { key:'화장실', label:'화장실', need:1 },
+  { key:'거실',   label:'거실',   need:1 },
+  { key:'세탁실', label:'세탁실', need:1 },
+  { key:'방',     label:'방 (방 4개)', need:4, wide:true }
+];
 const slotFiles = {};
 function renderPhotoSlots(){
   const box=document.getElementById('photoSlots');
   if(!box) return;
-  box.innerHTML=PHOTO_AREAS.map(area=>{
-    const f=slotFiles[area];
-    if(f){
-      return `<label class="p-slot done"><img src="${f.preview}" alt="${area}"><span class="p-badge">${area}</span><span class="p-ok">✓ 완료</span><input type="file" accept="image/*" data-area="${area}"></label>`;
+  box.innerHTML=PHOTO_SLOTS.map(s=>{
+    const arr=slotFiles[s.key]||[];
+    if(s.need===1){
+      if(arr.length>=1){
+        return `<label class="p-slot done"><img src="${arr[0].preview}" alt="${s.label}"><span class="p-badge">${s.label}</span><span class="p-ok">✓ 완료</span><input type="file" accept="image/*" data-key="${s.key}"></label>`;
+      }
+      return `<label class="p-slot"><span style="font-size:20px">📷</span><span>${s.label}</span><span style="font-size:11px;font-weight:500;opacity:.75">눌러서 촬영/선택</span><input type="file" accept="image/*" data-key="${s.key}"></label>`;
     }
-    return `<label class="p-slot"><span style="font-size:20px">📷</span><span>${area}</span><span style="font-size:11px;font-weight:500;opacity:.75">눌러서 촬영/선택</span><input type="file" accept="image/*" data-area="${area}"></label>`;
+    const done = arr.length>=s.need;
+    const thumbs = Array.from({length:s.need},(_,i)=>arr[i]
+      ? `<img src="${arr[i].preview}" alt="${s.label} ${i+1}">`
+      : `<div class="p-empty">${i+1}</div>`
+    ).join('');
+    return `<label class="p-slot wide ${done?'done':''}">
+      ${arr.length?`<button type="button" class="p-slot-reset" data-reset="${s.key}">다시 선택</button>`:''}
+      <span class="p-ok" style="${done?'':'background:var(--ink-2)'}">${done?'✓ ':''}${arr.length} / ${s.need}장</span>
+      <span style="font-size:13.5px;font-weight:800;color:var(--green-dark)">📷 ${s.label} · ${done?'업로드 준비 완료':'눌러서 4장 한꺼번에 선택/추가'}</span>
+      <div class="p-slot-multi">${thumbs}</div>
+      <input type="file" accept="image/*" multiple data-key="${s.key}">
+    </label>`;
   }).join('');
+  box.querySelectorAll('button[data-reset]').forEach(btn=>{
+    btn.onclick=e=>{
+      e.preventDefault(); e.stopPropagation();
+      delete slotFiles[btn.dataset.reset];
+      renderPhotoSlots();
+    };
+  });
   box.querySelectorAll('input[type="file"]').forEach(inp=>{
     inp.onchange=async e=>{
-      const area=inp.dataset.area;
-      const file=e.target.files && e.target.files[0];
-      if(!file) return;
+      const key=inp.dataset.key;
+      const spec=PHOTO_SLOTS.find(x=>x.key===key);
+      const picked=[...(e.target.files||[])];
+      if(!picked.length) return;
       try{
-        const dataUrl=await compressImage(file,1280,0.78);
-        slotFiles[area]={file,dataUrl,preview:dataUrl};
+        if(spec.need===1){
+          const dataUrl=await compressImage(picked[0],1280,0.78);
+          slotFiles[key]=[{file:picked[0],dataUrl,preview:dataUrl}];
+        } else {
+          const cur=slotFiles[key]?[...slotFiles[key]]:[];
+          const remain=Math.max(0, spec.need - cur.length);
+          const toAdd=remain>0 ? picked.slice(0, remain) : picked.slice(0, spec.need);
+          const next=remain>0 ? cur : [];
+          for(const f of toAdd){
+            const dataUrl=await compressImage(f,1280,0.78);
+            next.push({file:f,dataUrl,preview:dataUrl});
+          }
+          slotFiles[key]=next;
+          if(picked.length>toAdd.length) toast(spec.label+'은(는) 최대 '+spec.need+'장까지 들어가요');
+        }
         renderPhotoSlots();
       }catch(err){
-        toast(area+' 사진 처리에 실패했어요');
+        toast(key+' 사진 처리에 실패했어요');
       }
     };
   });
@@ -830,18 +877,29 @@ document.getElementById('btnSubmitRet').onclick=async ()=>{
   const uMsg=document.getElementById('uploadMsg');
   let photoCnt=0, photoFolder='';
   if(retType==='퇴실 반납'){
-    const missing=PHOTO_AREAS.filter(a=>!slotFiles[a]);
+    const missing=[];
+    const queue=[];
+    PHOTO_SLOTS.forEach(s=>{
+      const arr=slotFiles[s.key]||[];
+      if(arr.length<s.need){
+        missing.push(s.need===1 ? s.key : `${s.key}(${arr.length}/${s.need}장)`);
+      } else {
+        arr.slice(0, s.need).forEach((item, idx)=>{
+          queue.push({ area: s.need===1 ? s.key : `${s.key}${idx+1}`, dataUrl: item.dataUrl });
+        });
+      }
+    });
     if(missing.length){ toast('사진 누락: '+missing.join(', ')); return; }
     btn.disabled=true; btn.style.opacity='.6';
     uMsg.style.display='block';
-    for(let i=0;i<PHOTO_AREAS.length;i++){
-      const area=PHOTO_AREAS[i];
-      uMsg.textContent=`사진 업로드 중… (${i+1}/${PHOTO_AREAS.length} ${area})`;
+    for(let i=0;i<queue.length;i++){
+      const q=queue[i];
+      uMsg.textContent=`사진 업로드 중… (${i+1}/${queue.length} ${q.area})`;
       try{
         const resp=await fetch(API_URL,{
           method:'POST',
           headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body:JSON.stringify({action:'uploadPhoto',date,name,area,dataUrl:slotFiles[area].dataUrl})
+          body:JSON.stringify({action:'uploadPhoto',date,name,area:q.area,dataUrl:q.dataUrl})
         });
         const j=await resp.json();
         if(!j || !j.ok){ throw new Error((j && j.error) || 'upload_failed'); }
@@ -850,7 +908,7 @@ document.getElementById('btnSubmitRet').onclick=async ()=>{
       }catch(err){
         btn.disabled=false; btn.style.opacity='1';
         uMsg.style.display='none';
-        toast(area+' 사진 업로드 실패: 잠시 후 다시 시도해 주세요');
+        toast(q.area+' 사진 업로드 실패: 잠시 후 다시 시도해 주세요');
         return;
       }
     }
