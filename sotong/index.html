@@ -623,7 +623,16 @@ document.getElementById('btnHardRefresh').onclick=()=>{
 // Calendar
 let vY=new Date().getFullYear(), vM=new Date().getMonth(), selDate=addDay(today,1);
 function eventsFor(ds){
-  return loadBookings().filter(b=>b.status!=='rejected' && (b.date===ds || (b.stay==='1박 2일' && addDay(b.date,1)===ds)));
+  return loadBookings().filter(b=>{
+    if(b.status==='rejected') return false;
+    if(b.date===ds) return true;
+    const m=/^(\d+)박/.exec(String(b.stay||''));
+    if(m){
+      const nights=Number(m[1]);
+      for(let i=1;i<=nights;i++){ if(addDay(b.date,i)===ds) return true; }
+    }
+    return false;
+  });
 }
 function updateSelHeader(){
   const [y,m,d]=selDate.split('-').map(Number);
