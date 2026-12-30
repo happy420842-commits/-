@@ -641,11 +641,16 @@ function updateSelHeader(){
   const badge=document.getElementById('selBadge');
   const btn=document.getElementById('btnSubmitReq');
   const nextBusy = stay==='1박 2일' && eventsFor(addDay(selDate,1)).length>0;
+  const evs=eventsFor(selDate);
+  const blocked=evs.some(e=>/훈련|불가/.test(String(e.purpose||'')));
+  if(blocked){
+    badge.className='sel-badge busy'; badge.textContent='예약 불가';
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='훈련으로 예약 불가한 날짜입니다'; return;
+  }
   if(isMon(selDate)){
     badge.className='sel-badge busy'; badge.textContent='정기휴무';
     btn.disabled=true; btn.style.opacity='.48'; btn.textContent='매주 월요일 정기휴무입니다'; return;
   }
-  const evs=eventsFor(selDate);
   if(evs.some(e=>e.status==='confirmed')){
     badge.className='sel-badge busy'; badge.textContent='예약 확정';
     btn.disabled=true; btn.style.opacity='.48'; btn.textContent='이미 예약 확정된 날짜입니다';
@@ -676,8 +681,9 @@ function renderCal(){
       let bars='';
       if(mon && !evs.length) bars='<div class="bar closed">정기휴무</div>';
       else evs.slice(0,2).forEach(e=>{
-        const cls=e.status==='pending'?'wait':(e.purpose==='단결활동'?'unity':'visit');
-        const txt=e.status==='pending'?'대기':(e.purpose==='단결활동'?'단결활동':'면회실');
+        const isBlk=/훈련|불가/.test(String(e.purpose||''));
+        const cls=isBlk?'closed':(e.status==='pending'?'wait':(e.purpose==='단결활동'?'unity':'visit'));
+        const txt=isBlk?(String(e.purpose).includes('훈련')?'훈련불가':'예약불가'):(e.status==='pending'?'대기':(e.purpose==='단결활동'?'단결활동':'면회실'));
         bars+=`<div class="bar ${cls}">${txt}</div>`;
       });
       if(!mon && !evs.length && ds>=today && d.getMonth()===vM) bars='<div class="bar free">가능</div>';
