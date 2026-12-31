@@ -399,9 +399,13 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px 12px 0
         <div class="field"><label for="reqPhone">연락처</label><input type="tel" id="reqPhone" placeholder="010-0000-0000"></div>
         <div class="field"><label for="reqNote">전달 사항 / 비고 (선택)</label><input type="text" id="reqNote" placeholder="예: 야외 바베큐장 사용 예정"></div>
 
-        <label class="chk-row" style="margin-bottom:12px">
+        <label class="chk-row" style="margin-bottom:8px">
           <input type="checkbox" id="reqAgree">
           <span>이용수칙 9개(실내 고기굽기 금지, 쓰레기 전량 회수, 사용 침구류 모아두기, 퇴실 후 5곳 사진 업로드(총 8장), 매주 월요일 휴무 등)를 확인하고 동의합니다.</span>
+        </label>
+        <label class="chk-row" style="margin-bottom:12px">
+          <input type="checkbox" id="reqPrivacy">
+          <span>[필수] 개인정보 수집·이용 동의 — 예약 확인·문자 안내 용도로만 사용하며 분기 단위로 파기합니다.</span>
         </label>
 
         <button class="btn" id="btnSubmitReq">예약 신청하기</button>
@@ -774,7 +778,7 @@ function updateSelHeader(){
   const blocked=evs.some(e=>/훈련|불가/.test(String(e.purpose||'')));
   if(blocked){
     badge.className='sel-badge busy'; badge.textContent='예약 불가';
-    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='훈련으로 예약 불가한 날짜입니다'; return;
+    btn.disabled=true; btn.style.opacity='.48'; btn.textContent='예약 불가한 날짜입니다'; return;
   }
   if(isMon(selDate)){
     badge.className='sel-badge busy'; badge.textContent='정기휴무';
@@ -812,7 +816,7 @@ function renderCal(){
       else evs.slice(0,2).forEach(e=>{
         const isBlk=/훈련|불가/.test(String(e.purpose||''));
         const cls=isBlk?'closed':(e.status==='pending'?'wait':(e.purpose==='단결활동'?'unity':'visit'));
-        const txt=isBlk?(String(e.purpose).includes('훈련')?'훈련불가':'예약불가'):(e.status==='pending'?'대기':(e.purpose==='단결활동'?'단결활동':'면회실'));
+        const txt=isBlk?'예약불가':(e.status==='pending'?'대기':(e.purpose==='단결활동'?'단결활동':'면회실'));
         bars+=`<div class="bar ${cls}">${txt}</div>`;
       });
       if(!mon && !evs.length && ds>=today && d.getMonth()===vM) bars='<div class="bar free">가능</div>';
@@ -845,6 +849,7 @@ document.getElementById('btnSubmitReq').onclick=()=>{
   if(eventsFor(date).length>0){ toast('이미 신청 대기·확정된 날짜입니다'); return; }
   if(stay==='1박 2일' && eventsFor(addDay(date,1)).length>0){ toast('다음 날 이미 예약이 있어 1박 2일 신청이 안 됩니다'); return; }
   if(!document.getElementById('reqAgree').checked){ toast('이용수칙 동의에 체크해 주세요'); return; }
+  if(!document.getElementById('reqPrivacy').checked){ toast('개인정보 수집·이용 동의에 체크해 주세요'); return; }
   const rec={id:'b-'+Date.now(),date,stay,purpose,time,people,name,position,phone,note,status:'pending'};
   const arr=loadBookings(); arr.unshift(rec); saveBookings(arr);
   syncPost({action:'booking', ...rec});
